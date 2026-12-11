@@ -190,7 +190,7 @@ const TRIM_FABS = {
   self: { label: 'Self fabric', comp: 'Body fabric', rib: 0 },
 };
 const SLEEVE_STYLES = { setin: 'Set-in', raglan: 'Raglan' };
-const CONSTRUCTION_KEYS = ['collar', 'collarFab', 'collarColor', 'placketColor', 'btnColor', 'zipFinish', 'sleeveStyle', 'sleeveFab', 'cuffColor', 'cuffFab', 'hemColor', 'slvStripes', 'slvStripeCol', 'slvStripePos', 'hoops', 'hoopCol', 'hoopW'];
+const CONSTRUCTION_KEYS = ['collar', 'collarFab', 'collarColor', 'placketColor', 'btnColor', 'zipFinish', 'sleeveStyle', 'sleeveFab', 'cuffColor', 'cuffFab', 'hemColor', 'hoodColor', 'slvStripes', 'slvStripeCol', 'slvStripePos', 'hoops', 'hoopCol', 'hoopW'];
 const STAND_SHEAR = .26, FOLD_SHEAR = .14; // forward lean of built collars (the neck tilts ~15° forward): stands, folded polo / rugby collars
 const COLLAR_CLIP = .19; // stand collars (mock, ¼ zip): width of the band past the neckline where the body's own rib texture is erased
 const ZIPS = { nickel: { label: 'Nickel', c: '#c9c7c1', r: .3 }, gunmetal: { label: 'Gunmetal', c: '#4b4c50', r: .35 }, brass: { label: 'Brass', c: '#c9a24a', r: .3 }, black: { label: 'Matte black', c: '#1c1c1e', r: .55 } };
@@ -217,7 +217,7 @@ function topSpec(d) {
     zip: ZIPS[g.zipFinish] ? g.zipFinish : 'nickel',
     raglan: g.sleeveStyle === 'raglan', sleeveFab: FABRICS[g.sleeveFab] ? g.sleeveFab : g.fabric,
     cuffCol: g.cuffColor || (long ? trim : ''), cuffFab: TRIM_FABS[g.cuffFab] ? g.cuffFab : long ? 'rib1' : 'self',
-    hemCol: g.hemColor || trim,
+    hemCol: g.hemColor || trim, hoodCol: collar === 'hood' ? g.hoodColor || g.color : '',
     stripes: clamp(Math.round(num(g.slvStripes)), 0, 3), stripeCol: g.slvStripeCol || '#B98A4A', stripePos: g.slvStripePos === 'cuff' ? 'cuff' : 'elbow',
     hoops: g.hoops === 'body' || g.hoops === 'all' ? g.hoops : '', hoopCol: g.hoopCol || '#14172B', hoopW: clamp(num(g.hoopW) || 3, 1, 8),
     placketLen: collar === 'polo' ? 6 : collar === 'rugby' ? 5 : collar === 'henley' ? 5.5 : 0, placketW: collar === 'henley' ? 1 : 1.25,
@@ -762,7 +762,7 @@ function flatSVG(d, side = 'front', { art = true, stroke = '#14172B', bg = null 
   if (bg) s += `<rect x="0" y="-40" width="400" height="480" fill="${bg}"/>`;
   if (d.category === 'hoodie') {
     s += front
-      ? `<path d="M150 46 C132 6 160 -26 200 -28 C240 -26 268 6 250 46 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><path d="M166 54 C164 14 236 14 234 54 Q200 104 166 54Z" fill="${dark}" stroke="${stroke}" stroke-width="${sw}"/>`
+      ? `<path d="M150 46 C132 6 160 -26 200 -28 C240 -26 268 6 250 46 Z" fill="${topSpec(d).hoodCol}" stroke="${stroke}" stroke-width="${sw}"/><path d="M166 54 C164 14 236 14 234 54 Q200 104 166 54Z" fill="${shade(topSpec(d).hoodCol, -.18)}" stroke="${stroke}" stroke-width="${sw}"/>`
       : '';
   }
   s += `<path d="${F.body} ${neckScoop}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
@@ -772,7 +772,7 @@ function flatSVG(d, side = 'front', { art = true, stroke = '#14172B', bg = null 
   s += `<path d="M158 40 Q200 ${front ? 54 : 46} 242 40 ${front ? 'Q200 100 158 40' : 'Q200 54 158 40'}Z" fill="${dark}" stroke="${stroke}" stroke-width="${sw * .8}"/>`;
   if (d.category !== 'hoodie' || !front) s += `<path d="${rib}" stroke="${stroke}" stroke-width="${sw * .8}"/><path d="M158 40 ${neckScoop.replace('Q', 'Q')}" stroke="${stroke}" stroke-width="${sw * .8}"/>`;
   s += topFlatOver(d, side, stroke);
-  if (d.category === 'hoodie' && !front) s += `<path d="M146 64 C128 -4 272 -4 254 64 C246 116 154 116 146 64Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><path d="M200 -2 L200 108" stroke="${stroke}" stroke-width="${sw * .7}" stroke-dasharray="3 3"/>`;
+  if (d.category === 'hoodie' && !front) s += `<path d="M146 64 C128 -4 272 -4 254 64 C246 116 154 116 146 64Z" fill="${topSpec(d).hoodCol}" stroke="${stroke}" stroke-width="${sw}"/><path d="M200 -2 L200 108" stroke="${stroke}" stroke-width="${sw * .7}" stroke-dasharray="3 3"/>`;
   (F.stitch || []).forEach(p => s += `<path d="${p}" stroke="${stroke}" stroke-width=".9" stroke-dasharray="3 2.5"/>`);
   (F.cuffs || []).forEach(p => s += `<path d="${p}" stroke="${stroke}" stroke-width="${sw * .8}"/>`);
   if (F.band) s += `<rect x="111" y="386" width="178" height="33" fill="url(#rib${side})"/><path d="${F.band}" stroke="${stroke}" stroke-width="${sw * .8}"/>`;
@@ -1067,6 +1067,18 @@ const TEX = {
     return (this._c[k] = { map: mk(this.canvas(Wd, Ht, x => draw(x, base, ink, false)), true), bump: mk(this.canvas(Wd, Ht, x => draw(x, '#6a6a6a', '#a8a8a8', true)), false) });
   },
   // one lockstitch per tile, used as an alpha map on thin stitch-line strips
+  // Leather-goods thread (bags): one saddle stitch per tile, slanted, rounded in section, diving into its holes at both
+  // ends, with a twist highlight. `alpha` cuts the stitch out; `shade` is its colour and bump (centre high, ends low).
+  thread() { if (this._c.thread) return this._c.thread;
+    const W = 128, H = 48, cap = (x, a, b, r, fill) => { x.beginPath(); x.lineCap = 'round'; x.lineWidth = r; x.strokeStyle = fill; x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); };
+    const A = [26, 34], B = [100, 14];
+    const alpha = this.canvas(W, H, x => { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); cap(x, A, B, 17, '#fff'); });
+    const shade = this.canvas(W, H, x => { x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+      for (let k = 6; k >= 1; k--) cap(x, A, B, 17 * k / 6, `rgb(${Math.round(70 + 185 * (1 - k / 6) ** .6)},${Math.round(70 + 185 * (1 - k / 6) ** .6)},${Math.round(70 + 185 * (1 - k / 6) ** .6)})`); // rounded: bright along the crown, dark at the flanks
+      const g = x.createLinearGradient(A[0], 0, B[0], 0); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.2, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)'); x.fillStyle = g; x.fillRect(0, 0, W, H); // ends dive into the holes
+      x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 2; for (let t = .18; t < .9; t += .16) { const cx = lerp(A[0], B[0], t), cy = lerp(A[1], B[1], t); x.beginPath(); x.moveTo(cx - 4, cy - 7); x.lineTo(cx + 3, cy + 7); x.stroke(); } }); // ply twist
+    const mk = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    return (this._c.thread = { alpha: mk(alpha), shade: mk(shade, true), bump: mk(shade) }); },
   stitch() { if (this._c.stitch) return this._c.stitch; const t = new THREE.CanvasTexture(this.canvas(64, 16, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 64, 16); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(7, 2, 50, 12, 6); x.fill(); })); t.wrapS = THREE.RepeatWrapping; return (this._c.stitch = t); },
   // zipper teeth: two interlocking rows per tile, used as an alpha map
   zipTeeth() { if (this._c.zip) return this._c.zip; const t = new THREE.CanvasTexture(this.canvas(64, 64, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(4, 4, 24, 34, 6); x.fill(); x.beginPath(); x.roundRect(36, 26, 24, 34, 6); x.fill(); })); t.wrapS = THREE.RepeatWrapping; return (this._c.zip = t); },
@@ -1678,7 +1690,7 @@ const Studio = {
     if (isTop(d.category) && d.pom?.rows && !d.pom.fit) { applyFitPOM(d, 'boxy', d.garment.fit || 'boxy', true); touch(); }
     d.placements ||= [];
     if (!d.garment.tagInit) { d.garment.tagInit = 1; if (!isTop(d.category) && !isBottom(d.category)) d.garment.hangTag = '1'; } // pieces from before every category carried a tag
-    this.clear();
+    this.clear(); this.tagAnchor = null; this.zonePick = null; // a bag builder sets this to a ring its swing tag loops through
     const isW = d.category === 'watch'; this.scene.environment = isW ? this.envStudio : this.envRoom; this.scene.environmentIntensity = isW ? 1 : .42; // softbox reflections for metal
     this.aoOn = !isW; { const L = this.rig; L.key.intensity = isW ? 1.7 : 2.25; L.rim.intensity = isW ? 1.2 : 1.5; L.fill.intensity = isW ? .55 : .3; L.side.intensity = isW ? 0 : .45; } // soft goods: more key-to-fill contrast so folds model
     if (isW) this.buildWatch(d); else this.buildGarment(d);
@@ -1826,21 +1838,28 @@ const Studio = {
       const tc = T.stripePos === 'elbow' ? a.len * (T.long ? .52 : .5) : a.len - (T.long || g.cuffColor ? cuffH : 0) - .05 - tot / 2;
       return Array.from({ length: T.stripes }, (_, k) => { const t0 = tc - tot / 2 + k * (w + gap); return [t0, t0 + w]; }); };
     const BD = { 1: bands(1), [-1]: bands(-1) }, hw = T.hoopW / 10;
+    // hood: its panels are separate pieces of the mesh (cut at the neck seam), so each connected piece that rises well
+    // above the shoulders and never reaches the chest is hood: an exact seam, no fragment rule needed
+    const hoodDiff = !!T.hoodCol && T.hoodCol.toLowerCase() !== g.color.toLowerCase(), HD = T.hoodCol ? ms.map((o, mi) => { const geo = o.geometry, W = S.W[mi], n = W.length / 3; if (!geo.index) return null;
+      const ix = geo.index.array, par = Int32Array.from({ length: n }, (_, i) => i), f = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+      for (let t = 0; t < ix.length; t += 3) { const r = f(ix[t]); par[f(ix[t + 1])] = r; par[f(ix[t + 2])] = r; }
+      const lo = new Float32Array(n).fill(9), hi = new Float32Array(n).fill(-9); for (let i = 0; i < n; i++) { const r = f(i), y = W[i * 3 + 1]; lo[r] = Math.min(lo[r], y); hi[r] = Math.max(hi[r], y); }
+      const out = new Uint8Array(n); for (let i = 0; i < n; i++) { const r = f(i); out[i] = hi[r] > S.hps + .25 && lo[r] > S.yA ? 1 : 0; } return out; }) : null;
     const loopD = (x, y, z) => { let best = 9; const P = L.pts; for (let i = 0; i < L.N; i++) { const a = P[i], b = P[(i + 1) % L.N], ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = x - a.x, wy = y - a.y, wz = z - a.z, ll = ux * ux + uy * uy + uz * uz || 1e-9, t = clamp((wx * ux + wy * uy + wz * uz) / ll, 0, 1), dx = wx - ux * t, dy = wy - uy * t, dz = wz - uz * t, dd = dx * dx + dy * dy + dz * dz; if (dd < best) best = dd; } return Math.sqrt(best); };
     const slvCol = s => s > 0 ? sleeveHex(g) : sleeveHexR(g);
     // zone → [colour, fabric key (FABRICS or TRIM_FABS), rib]
     const zoneOf = (x, y, z, s) => {
-      if (L && band && y > L.minY - ribH - .02 && Math.hypot(x, z - L.zc) < 1) { const lp = L.at(Math.atan2(x, z - L.zc)); if (y < lp.y + .015 && loopD(x, y, z) < ribH) return [T.collarCol, T.collarFab]; }
-      if (VI && !s && z > VI.zc && y > VI.yApex && y < VI.yTop && Math.abs(x) < VI.xH * (y - VI.yApex) / (VI.yTop - VI.yApex)) return [T.collarCol, g.fabric];
+      if (L && band && y > L.minY - ribH - .02 && Math.hypot(x, z - L.zc) < 1) { const lp = L.at(Math.atan2(x, z - L.zc)); if (y < lp.y + .015 && loopD(x, y, z) < ribH) return [T.collarCol, T.collarFab, 'collar']; }
+      if (VI && !s && z > VI.zc && y > VI.yApex && y < VI.yTop && Math.abs(x) < VI.xH * (y - VI.yApex) / (VI.yTop - VI.yApex)) return [T.collarCol, g.fabric, 'collar'];
       if (s) {
         const a = AX[s]; const t = a ? (x - a.root.x) * a.u.x + (y - a.root.y) * a.u.y + (z - a.root.z) * a.u.z : 0;
-        if (a && t > a.len - cuffH && (T.long || g.cuffColor)) return [T.cuffCol || slvCol(s), T.cuffFab];
-        if (a && BD[s].some(([t0, t1]) => t > t0 && t < t1)) return [T.stripeCol, T.sleeveFab];
-        if (a && T.hoops === 'all' && Math.floor(t / hw) % 2 === 1) return [T.hoopCol, T.sleeveFab];
-        return [slvCol(s), T.sleeveFab];
+        if (a && t > a.len - cuffH && (T.long || g.cuffColor)) return [T.cuffCol || slvCol(s), T.cuffFab, 'cuff'];
+        if (a && BD[s].some(([t0, t1]) => t > t0 && t < t1)) return [T.stripeCol, T.sleeveFab, 'stripe'];
+        if (a && T.hoops === 'all' && Math.floor(t / hw) % 2 === 1) return [T.hoopCol, T.sleeveFab, 'hoop'];
+        return [slvCol(s), T.sleeveFab, s > 0 ? 'sleeveL' : 'sleeveR'];
       }
-      if (T.fleece && y < S.torsoHem + hemH) return [T.hemCol, 'rib1'];
-      if (T.hoops && Math.floor((y - S.torsoHem) / hw) % 2 === 1) return [T.hoopCol, g.fabric];
+      if (T.fleece && y < S.torsoHem + hemH) return [T.hemCol, 'rib1', 'hem'];
+      if (T.hoops && Math.floor((y - S.torsoHem) / hw) % 2 === 1) return [T.hoopCol, g.fabric, 'hoop'];
       return null; // body
     };
     const plans = ms.map((o, mi) => {
@@ -1852,13 +1871,21 @@ const Studio = {
         let s = 0;
         if (S.panel) { const sum = fl[a] + fl[b] + fl[c]; s = sum >= 2 ? 1 : sum <= -2 ? -1 : 0; } else { const sg = x > 0 ? 1 : -1; if (sg * x > S.bnd(sg, y)) s = sg; }
         if (!s && RG[x > 0 ? 1 : -1]) { const sg = x > 0 ? 1 : -1, R = RG[sg]; if (y > R.yU && y < R.yN && Math.abs(x) > R.xU + (y - R.yU) * (R.xN - R.xU) / (R.yN - R.yU)) s = sg; }
-        const zn = zoneOf(x, y, z, s); let k = 'body';
-        if (zn) { const [col, fab] = zn; if (!(String(col).toLowerCase() === g.color.toLowerCase() && (fab === g.fabric || fab === 'self'))) k = String(col).toLowerCase() + '|' + fab; }
+        const hd = hoodDiff && HD?.[mi] && HD[mi][a] && HD[mi][b] && HD[mi][c], zn = hd ? null : zoneOf(x, y, z, s); let k = 'body';
+        if (hd) k = 'hood|' + T.hoodCol.toLowerCase() + '|' + g.fabric;
+        else if (zn) { const [col, fab] = zn; if (!(String(col).toLowerCase() === g.color.toLowerCase() && (fab === g.fabric || fab === 'self'))) k = String(col).toLowerCase() + '|' + fab; }
         if (!groups.has(k)) { groups.set(k, []); keys.push(k); }
         groups.get(k).push(a, b, c);
       }
       return { o, groups, keys };
     });
+    // Pick on model: the same rules name the zone under a clicked face
+    this.zonePick = (mi, a, b, c) => { const wp = S.W[mi], fl = S.flag[mi]; if (!wp) return 'body';
+      if (HD?.[mi] && HD[mi][a] && HD[mi][b] && HD[mi][c]) return 'hood';
+      const x = (wp[a * 3] + wp[b * 3] + wp[c * 3]) / 3, y = (wp[a * 3 + 1] + wp[b * 3 + 1] + wp[c * 3 + 1]) / 3, z = (wp[a * 3 + 2] + wp[b * 3 + 2] + wp[c * 3 + 2]) / 3;
+      let s = 0; if (S.panel) { const sum = fl[a] + fl[b] + fl[c]; s = sum >= 2 ? 1 : sum <= -2 ? -1 : 0; } else { const sg = x > 0 ? 1 : -1; if (sg * x > S.bnd(sg, y)) s = sg; }
+      if (!s && RG[x > 0 ? 1 : -1]) { const sg = x > 0 ? 1 : -1, R = RG[sg]; if (y > R.yU && y < R.yN && Math.abs(x) > R.xU + (y - R.yU) * (R.xN - R.xU) / (R.yN - R.yU)) s = sg; }
+      const zn = zoneOf(x, y, z, s); return zn ? zn[2] : s ? (s > 0 ? 'sleeveL' : 'sleeveR') : 'body'; };
     // Colour is decided per fragment with the same rules (clean seams, stripes and hoops whatever the mesh density);
     // the triangle groups carry the fabric (bump, roughness, sheen) of each zone.
     const C = h => new THREE.Color(h), V3 = (v, k = 1) => v ? v.clone() : new THREE.Vector3(), ax = s => AX[s] || { root: new THREE.Vector3(), u: new THREE.Vector3(1, 0, 0), len: 0 };
@@ -1871,14 +1898,14 @@ const Studio = {
       uZHoop: { value: T.hoops === 'all' ? 2 : T.hoops ? 1 : 0 }, uZHoopW: { value: hw }, uZHoopCol: { value: C(T.hoopCol) }, uZHem0: { value: S.torsoHem },
       uZFleece: { value: T.fleece ? 1 : 0 }, uZHemH: { value: hemH }, uZHemCol: { value: C(T.hemCol) },
       uZVIOn: { value: VI ? 1 : 0 }, uZVI: { value: VI ? new THREE.Vector4(VI.yTop, VI.yApex, VI.xH, VI.zc) : new THREE.Vector4() },
-      uZCollarOn: { value: L && band ? 1 : 0 }, uZClip: { value: 0 } /* rim cut: off. Every built collar covers the neck, and any cut keyed to the raw neckline holed the back once the body was smoothed or scooped */, uZClipA: { value: T.collar === 'qzip' ? .07 : 0 }, uZErase: { value: L && ['mock', 'qzip'].includes(T.collar) ? COLLAR_CLIP : 0 }, uZBackNeck: { value: L && ['mock', 'qzip', 'polo', 'rugby'].includes(T.collar) ? new THREE.Vector4(1, L.maxY + .05, L.back.y - .42, .3) : new THREE.Vector4() } /* on, top, bottom, half width */, uZLoop: { value: L ? L.pts.map(p => p.clone()) : Array.from({ length: 72 }, () => new THREE.Vector3()) }, uZRibH: { value: ribH }, uZCollar: { value: C(T.collarCol) }, uZLoopZc: { value: L ? L.zc : 0 }, uZLoopMin: { value: L ? L.minY : 0 } };
+      uZCollarOn: { value: L && band ? 1 : 0 }, uZClip: { value: L && ['polo', 'rugby'].includes(T.collar) ? -.025 : 0 } /* rim cut: off for stands (any cut keyed to the raw neckline holed the back once the body was smoothed or scooped). Negative = inner-only cut: on polo / rugby the body's own inner back neck rises inside the collar and showed through its front opening as a grey shelf; only what sits well inside the neck ring, above the neckline, round the sides and back, goes */, uZClipA: { value: T.collar === 'qzip' ? .07 : ['polo', 'rugby'].includes(T.collar) ? 1.2 : 0 }, uZErase: { value: L && ['mock', 'qzip'].includes(T.collar) ? COLLAR_CLIP : 0 }, uZBackNeck: { value: L && ['mock', 'qzip', 'polo', 'rugby'].includes(T.collar) ? new THREE.Vector4(1, L.maxY + .05, L.back.y - .42, .3) : new THREE.Vector4() } /* on, top, bottom, half width */, uZLoop: { value: L ? L.pts.map(p => p.clone()) : Array.from({ length: 72 }, () => new THREE.Vector3()) }, uZRibH: { value: ribH }, uZCollar: { value: C(T.collarCol) }, uZLoopZc: { value: L ? L.zc : 0 }, uZLoopMin: { value: L ? L.minY : 0 } };
     const FRAG = `{
       vec3 P = vFP; float s = 0.;
       // collars built in geometry replace the body's neckline: its rib (top edge and inner face) is cut away inside them
-      if (uZClip > 0.) { vec2 q = vec2(P.x, P.z - uZLoopZc); float brg = atan(q.x, q.y), fb = mod(brg / 6.2831853 * 72. + 72., 72.); int i0 = int(floor(fb)), i1 = i0 == 71 ? 0 : i0 + 1; float tb = fract(fb);
+      if (uZClip != 0.) { vec2 q = vec2(P.x, P.z - uZLoopZc); float brg = atan(q.x, q.y), fb = mod(brg / 6.2831853 * 72. + 72., 72.); int i0 = int(floor(fb)), i1 = i0 == 71 ? 0 : i0 + 1; float tb = fract(fb);
         vec3 la = uZLoop[i0], lb = uZLoop[i1]; float ly = mix(la.y, lb.y, tb), lr = mix(length(vec2(la.x, la.z - uZLoopZc)), length(vec2(lb.x, lb.z - uZLoopZc)), tb); // interpolated between bearings: no sawtooth
         float rq = length(q); // deep inside the neck (the inner face), only a sliver at the rim, so the chest under a collar is never holed
-        if (abs(brg) > uZClipA && P.y > ly - .02 && rq < lr + uZClip) discard; } // only what pokes above the neckline: below it is the body itself // only what pokes above the neckline: below it is the body itself (a deeper cut holed the back panel)
+        if (abs(brg) > uZClipA && P.y > ly - .02 && rq < lr + uZClip) { if (uZClip > 0.) discard; vec3 gn = cross(dFdx(P), dFdy(P)); if (dot(gn.xz, q) < 0.) discard; } } // inner-only cut (uZClip < 0): only a surface seen from the neck side goes (gn faces the viewer), so the outside of the body is never holed // only what pokes above the neckline: below it is the body itself // only what pokes above the neckline: below it is the body itself (a deeper cut holed the back panel)
       #ifdef ZP_PANEL
       s = vZs > .5 ? 1. : vZs < -.5 ? -1. : 0.;
       #else
@@ -1900,9 +1927,9 @@ const Studio = {
         if (zc.r < 0.) zc = s > 0. ? uZSlvL : uZSlvR;
       }
       if (zc.r < 0. && s == 0.) { if (uZFleece > .5 && P.y < uZHem0 + uZHemH) zc = uZHemCol; else if (uZHoop > .5 && mod(floor((P.y - uZHem0) / uZHoopW), 2.) > .5) zc = uZHoopCol; }
-      if (zc.r >= 0.) diffuseColor.rgb = zc; else if (uZIsBody < .5) diffuseColor.rgb = uZBody;
+      if (uZFixed > .5) {} else if (zc.r >= 0.) diffuseColor.rgb = zc; else if (uZIsBody < .5) diffuseColor.rgb = uZBody;
     }`;
-    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; varying float vZs;';
+    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; varying float vZs;';
     // stand collars: the body's own crew rib is baked into the model's normal map; inside a band round the neckline the
     // normal falls back to the plain surface (fading out at the band's edge), so the body reads as clean fabric up to the seam
     const NORM = `vec3 zNPre = normal;
@@ -1915,10 +1942,10 @@ const Studio = {
       // reads as torn marks, so the patch goes back to the plain surface (soft edges)
       if (uZBackNeck.x > 0. && vFP.z < uZLoopZc) { float bx = 1. - smoothstep(uZBackNeck.w * .75, uZBackNeck.w, abs(vFP.x)), by = smoothstep(uZBackNeck.z, uZBackNeck.z + .05, vFP.y) * (1. - smoothstep(uZBackNeck.y - .02, uZBackNeck.y, vFP.y));
         normal = normalize(mix(normal, zNPre, bx * by)); }`;
-    const zpatch = (m, body) => {
+    const zpatch = (m, body, fixed = false) => { // fixed: the material keeps its own colour (hood: the seam is the mesh's own)
       if (S.panel) m.defines = { ...(m.defines || {}), ZP_PANEL: '' };
       addPatch(m, 'zone' + (S.panel ? 'P' : ''), sh => {
-        Object.assign(sh.uniforms, U, { uZIsBody: { value: body ? 1 : 0 } });
+        Object.assign(sh.uniforms, U, { uZIsBody: { value: body ? 1 : 0 }, uZFixed: { value: fixed ? 1 : 0 } });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vZs;\n#ifdef ZP_PANEL\nattribute float aZs;\n#endif').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef ZP_PANEL\nvZs = aZs;\n#else\nvZs = 0.;\n#endif');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DECL).replace('#include <map_fragment>', '#include <map_fragment>\n' + FRAG).replace('#include <normal_fragment_maps>', NORM);
       });
@@ -1928,7 +1955,7 @@ const Studio = {
     plans.forEach(({ o, groups, keys }, mi) => {
       if (S.panel) o.geometry.setAttribute('aZs', new THREE.BufferAttribute(Float32Array.from(S.flag[mi]), 1));
       const base = o.material, mats = [base], order = []; zpatch(base, true);
-      keys.forEach(k => { if (k === 'body') { order.push([0, groups.get(k)]); return; } const [col, fab] = k.split('|'); const m = this.zoneMat(o, col, fab, d); zpatch(m, false); mats.push(m); order.push([mats.length - 1, groups.get(k)]); });
+      keys.forEach(k => { if (k === 'body') { order.push([0, groups.get(k)]); return; } const hood = k.startsWith('hood|'), [col, fab] = (hood ? k.slice(5) : k).split('|'); const m = this.zoneMat(o, col, fab, d); zpatch(m, false, hood); mats.push(m); order.push([mats.length - 1, groups.get(k)]); });
       if (keys.length === 1) return;
       const total = order.reduce((s, [, a]) => s + a.length, 0), arr = new Uint32Array(total); let at = 0;
       o.geometry.clearGroups(); order.forEach(([mi2, a]) => { if (!a.length) return; arr.set(a, at); o.geometry.addGroup(at, a.length, mi2); at += a.length; });
@@ -2088,14 +2115,17 @@ const Studio = {
       let R = mx.map((y, b) => { const P = L.P(b / N * 2 * Math.PI), lr = Math.hypot(P.x, P.z - L.zc); return [Math.max(y, P.y), lr + .004]; });
       R = R.map((r, b) => { const m = R[(N - b) % N]; return [Math.max(r[0], m[0]), (r[1] + m[1]) / 2]; }); // mirror (bin b ↔ -b)
       R = this.smoothRows(R, p => p, true, 4, 3); // already mirrored: identity merge, circular smoothing
-      // a collar is stiffer than a scooped back neckline: centre back sits at most ~0.6" below the side neck points
-      const side = (R[N / 4][0] + R[3 * N / 4][0]) / 2;
-      R = R.map((r, b) => { const a = b / N * 2 * Math.PI; return Math.cos(a) < 0 ? [Math.max(r[0], side - .06 * (1 - Math.abs(Math.sin(a)))), r[1]] : r; });
+      // a collar is stiffer than a scooped back neckline: centre back sits at most ~0.6" below the side neck points, and
+      // across the back the seam is one smooth curve shoulder to shoulder. (Taking the mesh's own rim there humped the
+      // stand at centre back wherever the model's rolled neck edge rose, and every collar's back edge waved.)
+      const side = (R[N / 4][0] + R[3 * N / 4][0]) / 2, drop = clamp(side - R[N / 2][0], 0, .06);
+      R = R.map((r, b) => { const a = b / N * 2 * Math.PI; return Math.cos(a) < 0 ? [side - drop * Math.pow(1 - Math.abs(Math.sin(a)), 1.3), r[1]] : r; });
       R = this.smoothRows(R, p => p, true, 3, 2);
       return a => { const f = ((a / (2 * Math.PI) * N) % N + N) % N, i = Math.floor(f), t = f - i, A = R[i % N], B = R[(i + 1) % N]; return [lerp(A[0], B[0], t), lerp(A[1], B[1], t)]; }; })();
     const Lp = L.P; L.P = a => { const [y, r] = seatY(a); return new THREE.Vector3(Math.sin(a) * r, y, L.zc + Math.cos(a) * r); }; // collars below read the seat line through L.P
     this.collarSeatBack = seatY(Math.PI)[0]; // the neck label goes under the collar seam, not through the collar
-    try { this.buildCollarParts(d, L, T, g, C); } finally { L.P = Lp; }
+    const n0 = this.root.children.length;
+    try { this.buildCollarParts(d, L, T, g, C); } finally { L.P = Lp; this.root.children.slice(n0).forEach(m => { m.userData.zone ??= 'collar'; }); } // Pick on model: a click on any collar part edits the collar
   },
   buildCollarParts(d, L, T, g, C) {
     const V = THREE.Vector3, Z = this.zfx || {}, out = a => new V(Math.sin(a), 0, Math.cos(a)), TAU = Math.PI * 2;
@@ -2125,8 +2155,13 @@ const Studio = {
         idx.push(id(0, i, j), id(0, i + 1, j), id(0, i, j + 1), id(0, i, j + 1), id(0, i + 1, j), id(0, i + 1, j + 1));
         idx.push(id(1, i, j), id(1, i, j + 1), id(1, i + 1, j), id(1, i, j + 1), id(1, i + 1, j + 1), id(1, i + 1, j));
       }
-      for (let i = 0; i < nA - 1; i++) [0, nP - 1].forEach(j => idx.push(id(0, i, j), id(1, i, j), id(0, i + 1, j), id(0, i + 1, j), id(1, i, j), id(1, i + 1, j))); // profile edges
-      [0, nA - 1].forEach(i => { for (let j = 0; j < nP - 1; j++) idx.push(id(0, i, j), id(0, i, j + 1), id(1, i, j), id(1, i, j), id(0, i, j + 1), id(1, i, j + 1)); }); // ends
+      // Edges and ends get their own copies of the rim vertices: sharing them with the faces averaged a face normal with
+      // an edge normal, which shaded every cut edge as a dark outline. Copies keep the faces smooth and the edges crisp.
+      const dup = k => { pos.push(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); uv.push(uv[k * 2], uv[k * 2 + 1]); return pos.length / 3 - 1; };
+      [0, nP - 1].forEach(j => { const e0 = rows.map((_, i) => dup(id(0, i, j))), e1 = rows.map((_, i) => dup(id(1, i, j)));
+        for (let i = 0; i < nA - 1; i++) idx.push(e0[i], e1[i], e0[i + 1], e0[i + 1], e1[i], e1[i + 1]); }); // profile edges
+      [0, nA - 1].forEach(i => { const c0 = rows[0].pts.map((_, j) => dup(id(0, i, j))), c1 = rows[0].pts.map((_, j) => dup(id(1, i, j)));
+        for (let j = 0; j < nP - 1; j++) idx.push(c0[j], c0[j + 1], c1[j], c1[j], c0[j + 1], c1[j + 1]); }); // ends
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
       return this.add(geo, m, false); // no shadow-map shadow: at this scale it aliases into jagged marks; the AO pass gives the soft contact shade
     };
@@ -2140,7 +2175,7 @@ const Studio = {
       // top edge: one smooth line tilting down from the back to the front (a neckline's own dips must not show through)
       const yB = L.P(Math.PI).y + h, yF = L.P(0).y + h * .78, hA = a => Math.max(h * .6, lerp(yB, yF, (1 + Math.cos(a)) / 2) - L.P(a).y);
       const base = a => { const fr = Math.max(0, Math.cos(a)), lean = -.006 * (1 - fr * (zip ? 1 : .35)), H = hA(a); // most of the lean now comes from the forward tilt (STAND_SHEAR)
-        const crease = u => .0026 * Math.sin(11 * a + 1.3 * Math.sin(3 * a)) * (1 - fr * .7) * THREE.MathUtils.smoothstep(u, H * .2, H); // soft vertical creases, stronger up top and round the back
+        const crease = u => .0011 * Math.sin(11 * a + 1.3 * Math.sin(3 * a)) * (1 - fr * .7) * THREE.MathUtils.smoothstep(u, H * .2, H); // soft vertical creases, stronger up top and round the back (kept faint: at .0026 the back read as crinkled card)
         // the stand grows out of the (smoothed) body: its base runs down to just under the surface (however far below the
         // seat that is on this bearing), so the seam reads as one clean line with no gap
         const ub = skirtEnd(a)[1]; // a soft flare into the seam covers the body's flat neck rim
@@ -2173,7 +2208,7 @@ const Studio = {
         const edge = [...Array(W).keys(), ...Array.from({ length: rowsN }, (_, r) => (r + 1) * W + cols), ...Array.from({ length: cols }, (_, c) => rowsN * W + cols - 1 - c), ...Array.from({ length: rowsN }, (_, r) => (rowsN - 1 - r) * W)];
         for (let k = 0; k < edge.length - 1; k++) { const a = edge[k], b = edge[k + 1]; idx.push(a, b, a + n, a + n, b, b + n); }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-        this.add(geo, mat(T.placketCol, T.collar === 'rugby' ? 'twill' : 'self', 2, 2));
+        this.add(geo, mat(T.placketCol, T.collar === 'rugby' ? 'twill' : 'self', 2, 2)).userData.zone = 'placket';
         const st = new THREE.MeshStandardMaterial({ color: g.stitch && g.stitch.toLowerCase() !== g.color.toLowerCase() ? g.stitch : shade(T.placketCol, lum(T.placketCol) > .5 ? -.3 : .3), roughness: .8 });
         const zAt = (x, y) => zf(y) + .0065 - (x / pw) ** 2 * .004, line = P => this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 40, .0009, 4, false), st, false);
         [-1, 1].forEach(s => { const x = s * (pw / 2 - .007); line(Array.from({ length: 13 }, (_, k) => { const y = yTop - .004 - k * (pl - .012) / 12; return new V(x, y, zAt(x, y)); })); });
@@ -2189,16 +2224,26 @@ const Studio = {
     // polo / rugby collar: stand → rounded fold → leaf. The leaf is hung from the fold and draped onto the body (a
     // gravity chain against the body's own surface), so it lies on the shoulders and back and down along the chest at
     // the points. Link angles are mirrored and smoothed round the neck: both sides match and the edge runs clean.
-    const hs = T.standH / 10, lw0 = (T.collar === 'rugby' ? 2.4 : 2) / 10, pt = (T.collar === 'rugby' ? 2.9 : 2.6) / 10, a0 = halfOpen(pw / 2 + .002);
-    const as = range(a0, TAU - a0, 140), rf = .011, gap = .013, NS = 8;
+    // sizes come from the tech pack (CL1 stand, CL2 point, CL3 leaf at CB), so an edited POM row reshapes the 3D collar
+    const rug = T.collar === 'rugby', spec = (c, def, lo, hi) => { const v = pomAt(d, c); return clamp(v > 0 ? v : def, lo, hi) / 10; };
+    const hs = spec('CL1', T.standH, .6, 1.6), lw0 = spec('CL3', rug ? 2.5 : 2.25, 1.5, 3.5), pt = spec('CL2', rug ? 3 : 2.75, 2, 4), a0 = halfOpen(pw / 2 + .002);
+    const as = range(a0, TAU - a0, 140), rf = .008, gap = .011, NS = 8; // rf: fold radius, a tight knit fold (about 5 mm outside), not a rolled tube
     const tipOf = a => Math.pow(clamp((Math.cos(a) - Math.cos(a0 + .6)) / (Math.cos(a0) - Math.cos(a0 + .6)), 0, 1), 2); // 0 round the back → 1 at the collar points
-    const stand = a => { const fr = Math.max(0, Math.cos(a)); return [[.03, -.1], [.018, -.04], [.008, 0], [.002, hs * .5], [-.003 * (1 - fr), hs]]; };
+    // the stand's base is sewn to the body: march down just outside the seat until the body is met, then bury the base
+    // under its surface. At centre back the seat sits above the body's own neckline, and a fixed-depth base hung in the
+    // air there, showing as a pale tab under the leaf.
+    let land = as.map(a => { const B = L.P(a), n = out(a); let u = 0; if (C) while (u > -.16 && C.dist(B.x + n.x * .014, B.y + u, B.z + n.z * .014, .004) >= .004) u -= .002; return [u > -.16 ? u : -.1]; });
+    land = this.smoothRows(land, Math.min, false, 4, 3); // mirrored: the deeper side wins, so neither side shows a gap
+    const landAt = new Map(as.map((a, i) => [a, clamp(land[i][0], -.16, -.02)]));
+    const stand = a => { const fr = Math.max(0, Math.cos(a)), ub = landAt.get(a) ?? -.1; return [[.02, ub - .015], [.012, ub * .5], [.008, 0], [.002, hs * .5], [-.003 * (1 - fr), hs]]; };
     const fold = a => { const s = stand(a), [o, u] = s[s.length - 1]; return [1, 2, 3, 4].map(k => { const t = Math.PI * (1 - k / 4); return [o + rf + rf * Math.cos(t), u + rf * Math.sin(t)]; }); };
     const lenOf = a => lerp(lw0, pt, tipOf(a));
     // The leaf's outer edge is cut longer than the neckline, so it can't hang straight down: it has to open out until
     // its edge reaches a wider circle. `need` is how far out (along the bearing) the edge must sit, as a share of the
     // leaf: least at the back, more over the shoulders, most at the points, which flare.
-    const need = a => (.5 + .24 * Math.abs(Math.sin(a)) + .2 * tipOf(a)) * lenOf(a); // a knit collar lies open over the shoulder, not down the stand
+    // A polo's fall is only ~10–15% longer at its edge than at the neck seam, so round the back it lies close to the
+    // stand and the body; it opens over the shoulders and most at the points. (A larger share flared it into a ruff.)
+    const need = a => (.06 + .36 * Math.abs(Math.sin(a)) + .3 * tipOf(a)) * lenOf(a);
     // solved on every other bearing (the drape is smooth round the neck), the rest interpolated
     let PH = as.map((a, i) => { if (i % 2 && i < as.length - 1) return null; const f = fold(a).at(-1), lens = Array(NS).fill(lenOf(a) / NS); return C ? this.drapeLeaf(L.P(a), out(a), f[0], f[1], lens, gap, need(a)) : Array(NS).fill(.9); });
     PH = PH.map((r, i) => r || PH[i - 1].map((p, k) => (p + PH[i + 1][k]) / 2));
@@ -2419,7 +2464,7 @@ const Studio = {
     });
   },
   // Hang tag: card on a string from anchor point `a` on the piece. s scales it (watches are modelled at a different scale).
-  addHangTag(d, a, s = 1, zFront = null) {
+  addHangTag(d, a, s = 1, zFront = null, looped = false) {
     const g = d.garment, V = THREE.Vector3, cw = .2 * s, ch = .35 * s, card = new THREE.Group(); this.root.add(card);
     const texOf = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.own = true; return t; };
     const edge = new THREE.MeshStandardMaterial({ color: g.tagColor || '#14172B', roughness: .8 });
@@ -2428,8 +2473,10 @@ const Studio = {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.011 * s, .0028 * s, 10, 28), new THREE.MeshStandardMaterial({ color: '#c9c6bf', metalness: 1, roughness: .3 })); ring.position.set(0, ch / 2 - .025 * s, .003 * s); card.add(ring);
     card.position.set(a.x + .01 * s, a.y - .12 * s - ch / 2, Math.max(a.z, zFront ?? a.z) + .045 * s); card.rotation.set(.05, .3, .06); card.updateMatrixWorld(true); // zFront: the furthest-forward surface behind the card, so it hangs clear of a bulging body
     const hole = ring.getWorldPosition(new V());
-    const curve = new THREE.CatmullRomCurve3([a.clone().add(new V(0, 0, .004 * s)), a.clone().lerp(hole, .5).add(new V(-.008 * s, 0, .03 * s)), hole.clone().add(new V(0, -.004 * s, .002 * s)), hole.clone().add(new V(.006 * s, .006 * s, -.006 * s))]);
-    this.add(new THREE.TubeGeometry(curve, 40, .0028 * s, 6, false), new THREE.MeshStandardMaterial({ color: '#111214', roughness: .7 }));
+    const lead = looped ? [a.clone().add(new V(.004, .016, -.012)), a.clone().add(new V(.002, .018, .01)), a.clone().add(new V(0, -.006, .016))] : [a.clone().add(new V(0, 0, .004 * s))]; // looped: round the ring's bar, then down
+    const curve = new THREE.CatmullRomCurve3([...lead, a.clone().lerp(hole, .5).add(new V(-.008 * s, 0, .03 * s)), hole.clone().add(new V(0, -.004 * s, .002 * s)), hole.clone().add(new V(.006 * s, .006 * s, -.006 * s))]);
+    this.add(new THREE.TubeGeometry(curve, 48, .0028 * s, 6, false), new THREE.MeshStandardMaterial({ color: '#111214', roughness: .7 }));
+    if (looped) return;
     const pin = this.add(new THREE.CapsuleGeometry(.004 * s, .05 * s, 4, 8), new THREE.MeshStandardMaterial({ color: '#d4d2cc', metalness: 1, roughness: .25 })); pin.position.copy(a).add(new V(0, 0, .006 * s)); pin.rotation.z = Math.PI / 2 - .2;
   },
   // Tags for everything that isn't a top or a bottom: a woven hem tab on scarves and balaclavas, and the hang tag on
@@ -2453,12 +2500,13 @@ const Studio = {
     if (g.hangTag === '1' && !(cat === 'watch' && SKIN[watchSpec(d).wrist])) { // a watch shown on the wrist carries no swing tag
       const s = cat === 'watch' ? H * .24 / .35 : cat === 'balaclava' ? .8 : 1, lo = box.min.y + .52 * s, hi = box.max.y - .02 * s; // watch: a small swing tag off the strap, clear of the dial
       const spots = { duffle: [[.2, .6], [.1, .5]], satchel: [[.22, .3], [.1, .25], [.1, .2]], socks: [[.3, .8], [-.3, .8], [.2, .7]], watch: [[-.14, .34], [.14, .34], [0, .34], [0, .45]], balaclava: [[-.2, .3], [-.08, .3], [0, .34]] }[cat] || [[.2, .55], [.1, .5], [0, .5], [-.15, .5]];
-      const hits = spots.map(([fx, fy]) => front(cx + W * fx, clamp(box.min.y + H * fy, lo, Math.max(lo, hi)))).filter(Boolean);
-      const hit = cat === 'socks' ? hits.sort((p, q) => q.point.z - p.point.z)[0] : hits[0]; // a pair: tag the sock nearest the viewer, so the string stays short
+      const ring = this.tagAnchor; // bags: the string loops through a ring (no tagging pin pushed through leather)
+      const hits = ring ? [] : spots.map(([fx, fy]) => front(cx + W * fx, clamp(box.min.y + H * fy, lo, Math.max(lo, hi)))).filter(Boolean);
+      const hit = ring ? { point: ring } : cat === 'socks' ? hits.sort((p, q) => q.point.z - p.point.z)[0] : hits[0]; // a pair: tag the sock nearest the viewer, so the string stays short
       if (hit) {
         const a = hit.point.clone(); let zf = a.z; // sample the surface the card will hang over
-        for (const dx of [-.1, 0, .1]) for (let k = 0; k <= 5; k++) { const h2 = front(a.x + dx * s, a.y - k * .094 * s); if (h2) zf = Math.max(zf, h2.point.z); }
-        this.addHangTag(d, a, s, cat === 'socks' ? Math.min(zf, a.z + .3) : zf); // socks: the toe sits far in front of the cuff and must not drag the card out on a long string
+        for (const dx of [-.1, 0, .1]) for (let k = 0; k <= 5; k++) { const h2 = front(a.x + dx * s, a.y - (ring ? .2 : 0) - k * .094 * s); if (h2) zf = Math.max(zf, h2.point.z); }
+        this.addHangTag(d, a, s, cat === 'socks' ? Math.min(zf, a.z + .3) : zf, !!ring); // socks: the toe sits far in front of the cuff and must not drag the card out on a long string
       }
     }
   },
@@ -2819,8 +2867,8 @@ const Studio = {
     Places.render(d);
   },
   // One-shot click on the model (placements): the next click, not an orbit drag, hits the garment mesh.
-  pickOnce(cb, hint) {
-    Notes.setMode(false); this.pick = cb;
+  pickOnce(cb, hint, parts = false) { // parts: built pieces (collar, placket) count as hits too, not just the garment mesh
+    Notes.setMode(false); this.pick = cb; this.pickParts = parts;
     const h = $('#noteHint'); if (h) { h.innerHTML = `${esc(hint)} · <kbd>Esc</kbd> to cancel`; h.classList.add('on'); }
     $('#stage')?.classList.add('noting');
   },
@@ -2828,8 +2876,15 @@ const Studio = {
   pickAt(e) {
     const cv = this.renderer.domElement, r = cv.getBoundingClientRect(), rc = new THREE.Raycaster();
     rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), this.camera);
-    const hit = rc.intersectObjects(this.modelMeshes || [], false)[0]; if (!hit) { toast('Click on the piece itself'); return; }
+    const mm = this.modelMeshes || [], tg = [...mm]; if (this.pickParts) this.root.traverse(o => { if (o.isMesh && o.visible && o.userData.zone && !mm.includes(o)) tg.push(o); }); // model meshes sit nested in the loaded scene
+    const hit = rc.intersectObjects(tg, false)[0]; if (!hit) { toast('Click on the piece itself'); return; }
     const cb = this.pick; this.endPick(); cb(hit);
+  },
+  // Which section a hit on a top falls in (the zone rules from constructZones; built parts carry their own tag)
+  zoneAt(hit) {
+    const o = hit.object; if (o.userData.zone) return o.userData.zone;
+    const mi = (this.modelMeshes || []).indexOf(o); if (mi < 0 || !this.zonePick || !hit.face) return 'body';
+    try { return this.zonePick(mi, hit.face.a, hit.face.b, hit.face.c); } catch (e) { console.warn('[zones] pick', e); return 'body'; }
   },
   /* ---------- mini satchel (assets/models/satchel.glb, modelled Z-up in metres) ---------- */
   // Each part keeps its role from the source materials: shell, webbing trim, hardware, flap stitch.
@@ -2900,8 +2955,8 @@ const Studio = {
         out.push(...line(x0, y1 - (closed ? r : 0), x0, y0 + r, 24)); arc(x0 + r, y0 + r, P, P * 1.5); out.push(...line(x0 + r, y0, x1 - r, y0, 60)); arc(x1 - r, y0 + r, P * 1.5, P * 2); out.push(...line(x1, y0 + r, x1, y1 - (closed ? r : 0), 24));
         if (closed) { arc(x1 - r, y1 - r, 0, P / 2); out.push(...line(x1 - r, y1, x0 + r, y1, 60)); arc(x0 + r, y1 - r, P / 2, P); }
         return out; };
-      const threadMat = new THREE.MeshStandardMaterial({ color: g.stitch || '#B98A4A', roughness: .6, alphaMap: TEX.stitch(), alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      const sew = (m, xy, off = 0) => { const p = path(m, xy); if (p) this.ribbon(p[0], p[1], p[2], off, .0052, .003, threadMat, .0115); };
+      const TH = TEX.thread(), threadMat = new THREE.MeshStandardMaterial({ color: g.stitch || '#B98A4A', roughness: .5, map: TH.shade, bumpMap: TH.bump, bumpScale: 1.4, alphaMap: TH.alpha, alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const sew = (m, xy, off = 0) => { const p = path(m, xy); if (p) this.ribbon(p[0], p[1], p[2], off, .0052, .003, threadMat, .0139); };
       const fb = boxOf(flapM), pb = boxOf(pocketM), st = named('Flap stitch line'), zt = named('Front zipper track');
       if (fb) { sew(flapM, frame(fb, .022, .03, false)); if (st) { const y = boxOf(st).getCenter(new V()).y; [-.006, .006].forEach(o => sew(flapM, line(fb.min.x + .05, y, fb.max.x - .05, y, 80), o)); } }
       if (pb) sew(pocketM, frame(pb, .02, .03, true));
@@ -2910,7 +2965,7 @@ const Studio = {
         if (p) {
           this.ribbon(p[0], p[1], p[2], 0, .05, .002, new THREE.MeshStandardMaterial({ color: shade(g.trim || g.color, -.35), roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 1); // tape
           this.ribbon(p[0], p[1], p[2], 0, .026, .005, new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1] + .08, envMapIntensity: 2.4, alphaMap: TEX.zipTeeth(), alphaTest: .5, side: THREE.DoubleSide }), .0105); // teeth
-          [-.031, .031].forEach(o => this.ribbon(p[0], p[1], p[2], o, .0052, .004, threadMat, .0115));
+          [-.031, .031].forEach(o => this.ribbon(p[0], p[1], p[2], o, .0052, .004, threadMat, .0139));
         }
       }
       [st, zt].forEach(o => o && drop.push(o));
@@ -2969,7 +3024,7 @@ const Studio = {
   // Mini satchel built in code (1 unit = 10 in): boxed body with piped edges, a bound flap that wraps over the top, a zip
   // pocket below it, webbing tabs with D-rings and a crossbody strap with a slider. Body width = POM A.
   buildSatchelPro(d) {
-    const g = d.garment, V = THREE.Vector3, W = (pomAt(d, 'A') || 11.75) / 10, H = W * .68, D = W * .35, bev = D * .36, CR = W * .13; // deep rounded edges and corners: a soft bag, not a box
+    const g = d.garment, V = THREE.Vector3, W = (pomAt(d, 'A') || 11.75) / 10, H = W * .68, D = W * .35, bev = D * .15, CR = W * .13; // turned edges about 5/8" round: a soft bag, but cut and sewn (at D × .36 it read as a pillow)
     const n0 = this.root.children.length;
     const fab = FABRICS[g.fabric] ? g.fabric : 'ballistic', f = FABRICS[fab];
     const HW = { gunmetal: ['#5b5f66', .32], steel: ['#d2d4d8', .22], gold: ['#c9a24a', .26], black: ['#26272b', .45] }[g.hardware || 'gold'];
@@ -2980,7 +3035,7 @@ const Studio = {
     if (f.leather) { shell.bumpMap = TEX.repeat(TEX.grain(fab), 1, 1); shell.bumpMap.userData.own = true; shell.bumpScale = f.bump * 2; shell.clearcoat = (f.coat || 0) + .1; shell.clearcoatRoughness = .45; }
     fabricFX(shell, { ...fx, tile: f.leather ? 5 : 7 * (f.k || 1) }); if (!f.leather) shell.bumpScale *= 1.5;
     fabricFX(trim, { ...fx, woven: true, tile: 13 }); trim.bumpScale = 2.4; trim.roughness = .92; trim.sheen = .15;
-    const threadMat = new THREE.MeshStandardMaterial({ color: g.stitch || '#B98A4A', roughness: .6, alphaMap: TEX.stitch(), alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const TH = TEX.thread(), threadMat = new THREE.MeshStandardMaterial({ color: g.stitch || '#B98A4A', roughness: .5, map: TH.shade, bumpMap: TH.bump, bumpScale: 1.4, alphaMap: TH.alpha, alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const rr = (w, h, r) => { const s = new THREE.Shape(), P = Math.PI; s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.absarc(w / 2 - r, -h / 2 + r, r, -P / 2, 0); s.lineTo(w / 2, h / 2 - r); s.absarc(w / 2 - r, h / 2 - r, r, 0, P / 2); s.lineTo(-w / 2 + r, h / 2); s.absarc(-w / 2 + r, h / 2 - r, r, P / 2, P); s.lineTo(-w / 2, -h / 2 + r); s.absarc(-w / 2 + r, -h / 2 + r, r, P, P * 1.5); return s; };
     const loopPts = (sh, z, ox = 0, oy = 0) => { const out = []; sh.getPoints(14).forEach(p => { const v = new V(p.x + ox, p.y + oy, z); if (!out.length || out[out.length - 1].distanceTo(v) > 1e-4) out.push(v); }); if (out[0].distanceTo(out[out.length - 1]) < 1e-4) out.pop(); return out; };
     // body + piping on the front and back seams
@@ -3006,17 +3061,17 @@ const Studio = {
       for (let i = 1; i <= 70; i++) xs.push([xc + r, lerp(sc, ins, i / 70)]);
       return xs; };
     this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(onFlap(outline(0))[0]), 400, .0095, 8, false), trim); // bound edge
-    { const p = onFlap(outline(.024)); this.ribbon(p[0], p[1], p[2], 0, .0052, .003, threadMat, .0115); }
+    { const p = onFlap(outline(.024)); this.ribbon(p[0], p[1], p[2], 0, .0052, .003, threadMat, .0139); }
     // front zip pocket below the flap
-    const pw = W * .8, ph = H * .34, py = -H / 2 + .05 + ph / 2, pz = D / 2 + .012;
-    const pocket = this.add(new RoundedBoxGeometry(pw, ph, .05, 5, .022), trim); pocket.position.set(0, py, pz);
+    const pw = W * .8, ph = H * .34, py = -H / 2 + bev + .02 + ph / 2, pz = D / 2 + .004; // a sewn-on panel ~1/8" proud, clear of the turned bottom edge (a 1/2" slab read as a sticker)
+    const pocket = this.add(new RoundedBoxGeometry(pw, ph, .014, 3, .006), trim); pocket.position.set(0, py, pz);
     const flat = (pts3, close) => { const pts = close ? [...pts3, pts3[0]] : pts3, nrm = [], ax = []; pts.forEach((p, i) => { const b = pts[Math.min(pts.length - 1, i + 1)], a = pts[Math.max(0, i - 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; nrm.push(new V(0, 0, 1)); ax.push(new V(-(b.y - a.y) / l, (b.x - a.x) / l, 0)); }); return [pts, nrm, ax]; };
-    { const zf = pz + .0255, p = flat(loopPts(rr(pw - .044, ph - .044, .02), zf, 0, py).flatMap((v, i, a) => { const n = a[(i + 1) % a.length], k = Math.max(1, Math.round(v.distanceTo(n) / .02)); return Array.from({ length: k }, (_, j) => v.clone().lerp(n, j / k)); }), true);
-      this.ribbon(p[0], p[1], p[2], 0, .0052, .003, threadMat, .0115);
+    { const zf = pz + .0075, p = flat(loopPts(rr(pw - .044, ph - .044, .02), zf, 0, py).flatMap((v, i, a) => { const n = a[(i + 1) % a.length], k = Math.max(1, Math.round(v.distanceTo(n) / .02)); return Array.from({ length: k }, (_, j) => v.clone().lerp(n, j / k)); }), true);
+      this.ribbon(p[0], p[1], p[2], 0, .0052, .003, threadMat, .0139);
       const zy = py + ph / 2 - .05, zp = flat(Array.from({ length: 81 }, (_, i) => new V(lerp(-pw * .4, pw * .4, i / 80), zy, zf)));
       this.ribbon(zp[0], zp[1], zp[2], 0, .046, .002, new THREE.MeshStandardMaterial({ color: shade(g.trim || g.color, -.35), roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 1); // tape
       this.ribbon(zp[0], zp[1], zp[2], 0, .024, .005, new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1] + .08, envMapIntensity: 2.4, alphaMap: TEX.zipTeeth(), alphaTest: .5, side: THREE.DoubleSide }), .0105); // teeth
-      [-.029, .029].forEach(k => this.ribbon(zp[0], zp[1], zp[2], k, .0052, .004, threadMat, .0115));
+      [-.029, .029].forEach(k => this.ribbon(zp[0], zp[1], zp[2], k, .0052, .004, threadMat, .0139));
       const sl = this.add(new RoundedBoxGeometry(.034, .03, .014, 2, .006), metal); sl.position.set(pw * .36, zy, zf + .009);
       const pull = this.add(new RoundedBoxGeometry(.02, .075, .007, 2, .003), metal); pull.position.set(pw * .36 + .004, zy - .045, zf + .012); pull.rotation.z = .12; }
     // side tabs, D-rings, crossbody strap
@@ -3037,7 +3092,8 @@ const Studio = {
     // settles in the middle. Every part goes through the same warp, so stitching, zip and hardware stay on the surface.
     { const sm = t => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); }, v = new V();
       const warp = p => { const ty = clamp((p.y + H / 2) / H, 0, 1.15), ex = Math.max(0, 1 - (p.x / (W / 2)) ** 2), ey = Math.max(0, 1 - (p.y / (H / 2)) ** 2);
-        p.z += Math.sign(p.z) * Math.min(1, Math.abs(p.z) / (D * .25)) * .034 * W * ex * ey; p.x *= 1.045 - .09 * Math.min(ty, 1); p.y -= .03 * W * ex * sm(ty) ** 2 + .012 * W * (1 - ex) * (1 - sm(ty * 3)); };
+        p.z += Math.sign(p.z) * Math.min(1, Math.abs(p.z) / (D * .25)) * .02 * W * ex * ey; p.x *= 1.045 - .09 * Math.min(ty, 1); p.y -= .03 * W * ex * sm(ty) ** 2 + .012 * W * (1 - ex) * (1 - sm(ty * 3)); };
+      { const t = new V(xr, yr - .048, .012); warp(t); this.tagAnchor = t; } // swing tag loops through the bottom of the right strap ring
       this.root.children.slice(n0).forEach(m => { if (!m.isMesh) return; m.updateMatrix(); const geo = m.geometry.clone(); geo.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.updateMatrix();
         const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); warp(v); p.setXYZ(i, v.x, v.y, v.z); } p.needsUpdate = true;
         if (m === body || m === flap || m === pocket) weldNormals(geo); geo.computeBoundingBox(); geo.computeBoundingSphere(); m.geometry.dispose(); m.geometry = geo; }); }
@@ -3065,12 +3121,15 @@ const Studio = {
       : this.fabricMat(g.color, fab, false, 22, 14, surf);
     const trim = leather ? shell.clone() : new THREE.MeshPhysicalMaterial({ color: shade(g.color, -.08), roughness: .5, sheen: .2, bumpMap: TEX.repeat(TEX.grain('smooth'), 3, 1), bumpScale: .3 });
     trim.map = null; trim.color.set(g.trim && g.trim !== '#EEF1F9' ? g.trim : g.color);
-    if (leather) { trim.bumpMap = TEX.repeat(TEX.grain('smooth'), 4, 2); trim.bumpScale = .5; trim.roughness = Math.min(f.rough, .42); trim.clearcoat = .4; trim.clearcoatRoughness = .35; } // straps and handles are smooth, edge-painted leather against the grained body
+    if (leather) { trim.bumpMap = TEX.repeat(TEX.grain('smooth'), 4, 2); trim.bumpScale = .5; trim.roughness = Math.min(f.rough, .48); trim.clearcoat = .16; trim.clearcoatRoughness = .5; } // straps and handles are smooth, edge-painted leather against the grained body
     const HW = { gunmetal: ['#5b5f66', .32], steel: ['#d2d4d8', .22], gold: ['#c9a24a', .26], black: ['#26272b', .45] }[g.hardware || 'gunmetal'];
     const metal = new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1], envMapIntensity: 2.4 });
     const add = (geo, mat) => this.add(geo, mat);
     const threadCol = g.stitch && g.stitch.toLowerCase() !== g.color.toLowerCase() && g.stitch.toUpperCase() !== '#EEF1F9' ? g.stitch : /* untouched default = tonal thread */ shade(g.color, lum(g.color) > .5 ? -.35 : .32);
-    const thread = new THREE.MeshStandardMaterial({ color: threadCol, roughness: .65, alphaMap: TEX.stitch(), alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const TH = TEX.thread(), thread = new THREE.MeshStandardMaterial({ color: threadCol, roughness: .5, map: TH.shade, bumpMap: TH.bump, bumpScale: 1.4, alphaMap: TH.alpha, alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    // painted strap edges: leather straps are cut, sanded and edge-painted, a shade darker and glossier than the face
+    const trimHex = '#' + trim.color.getHexString(), edgeMat = new THREE.MeshPhysicalMaterial({ color: shade(trimHex, lum(trimHex) > .5 ? -.4 : lum(trimHex) > .15 ? -.28 : -.1), roughness: .3, clearcoat: .7, clearcoatRoughness: .22, envMapIntensity: 1.6 });
+    if (leather) { const rm = TEX.repeat(TEX.mottle(), 2, 2); rm.colorSpace = THREE.NoColorSpace; shell.roughnessMap = rm; trim.roughnessMap = rm; } // handled leather: soft patches of polish over the grain, not one even sheen
     // flat ribbon lying on a surface: centres + normals + width axis, offset sideways; u runs in real length so stitches and zip teeth tile true
     const ribbon = (pts, nrm, ax, off, w, lift, mat, per) => {
       const pos = [], uv = [], idx = []; let s = 0;
@@ -3079,38 +3138,52 @@ const Studio = {
       for (let i = 0; i < pts.length - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return this.add(geo, mat, false);
     };
-    const stitch = (pts, nrm, ax, off, lift) => ribbon(pts, nrm, ax, off, .0052, lift, thread, .0115);
+    const stitch = (pts, nrm, ax, off, lift) => ribbon(pts, nrm, ax, off, .006, lift, thread, .016); // ~6 stitches per inch, heavy saddle thread
     // hardware: rectangular wire loop (handle rings, strap slider, hook eye), in its own XY plane
     const rectRing = (w, h, tr) => { const pts = [], se = v => Math.sign(v) * Math.abs(v) ** .3; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; pts.push(new THREE.Vector3(se(Math.cos(a)) * w / 2, se(Math.sin(a)) * h / 2, 0)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, tr, 8, true); };
     // cross-section (y up, z toward camera); v = 0 sits under the bag so the UV seam hides
     const sec = (v, s = 1) => { const a = v - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a), n = sn < 0 ? 4.2 : 2.3;
       const y = H / 2 * Math.sign(sn) * Math.abs(sn) ** (2 / n), z = D / 2 * Math.sign(c) * Math.abs(c) ** (2 / n) * (1 - .14 * Math.max(0, sn));
       return [y * s, z * s]; };
-    const taper = u => 1 - .13 * Math.abs(2 * u - 1) ** 4, end = taper(0), DOME = .12; // soft shoulders into domed end panels, not a tube with flat lids
-    const rad = (u, v) => taper(u) * (1 + Math.sin(Math.PI * clamp(u, 0, 1)) ** .6 * (.017 * Math.sin(u * 9.4 + .6) * Math.cos(v * 3 + 1.1) + .008 * Math.sin(u * 23 + v * 5) + .01 * Math.cos(v * 2 - .4)) - .06 * Math.sin(Math.PI * clamp(u, 0, 1)) ** 2 * Math.max(0, -Math.cos(v)) ** 3); // soft body: the crown settles between the end panels
+    const taper = u => 1 - .13 * Math.abs(2 * u - 1) ** 4, end = taper(0), DOME = .045; // soft shoulders into near-flat end panels (a 1.2" dome read as a lid on a barrel)
+    // soft body: the crown settles between the end panels, faint low lumps (strong ones read as inflated), and the leather
+    // gathers into narrow folds where it is eased onto each piped end panel (different set on each end)
+    const pucker = (u, v) => { const e = Math.max(0, 1 - Math.min(u, 1 - u) / .1); if (!e) return 0; const ph = u < .5 ? .7 : 2.1; return -.011 * e ** 1.5 * Math.abs(Math.sin(4.5 * v + ph + .4 * Math.sin(2 * v))) ** 6; };
+    const rad = (u, v) => taper(u) * (1 + Math.sin(Math.PI * clamp(u, 0, 1)) ** .6 * (.007 * Math.sin(u * 9.4 + .6) * Math.cos(v * 3 + 1.1) + .004 * Math.sin(u * 23 + v * 5) + .006 * Math.cos(v * 2 - .4)) - .06 * Math.sin(Math.PI * clamp(u, 0, 1)) ** 2 * Math.max(0, -Math.cos(v)) ** 3 + pucker(u, v));
     const body = add(new ParametricGeometry((u, v, t) => { const [y, z] = sec(v * Math.PI * 2, rad(u, v * Math.PI * 2)); t.set((u - .5) * L, y, z); }, 160, 128), shell);
+    const eyes = [];
     [-1, 1].forEach(sx => {
       const cap = add(new ParametricGeometry((r, v, t) => { const [y, z] = sec(v * Math.PI * 2, end * r); t.set(sx * (L / 2 + DOME * (1 - r * r)), y, z); }, 24, 96), trim);
+      { const nA = cap.geometry.attributes.normal; for (let i = 0; i <= 96; i++) nA.setXYZ(i * 25, sx, 0, 0); } // the pole row collapses to one point: its derived normal is zero (a black dot mid-panel)
       const ring = []; for (let i = 0; i < 96; i++) { const [y, z] = sec(i / 96 * Math.PI * 2, end * 1.004); ring.push(new THREE.Vector3(sx * L / 2, y, z)); }
       add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 192, .017, 8, true), trim); // piping
       // shoulder-strap D-ring + snap hook on each end panel
-      const dr = add(new THREE.TorusGeometry(.055, .011, 10, 28, Math.PI * 1.15), metal); dr.position.set(sx * (L / 2 + DOME * .86 + .006), H * .18, 0); dr.rotation.set(0, sx * Math.PI / 2, Math.PI * .43);
+      // D-ring high on the end panel (where a weekender carries it, clear of the handles), held by a stitched leather tab
+      const dY = H * .3, dX = L / 2 + DOME * .52;
+      const tab = add(new THREE.BoxGeometry(.012, .11, .072), [trim, trim, edgeMat, edgeMat, edgeMat, edgeMat]); tab.position.set(sx * (L / 2 + DOME * .66 + .006), dY - .05, 0); tab.rotation.z = sx * .12;
+      { const sp = [], sn = [], sa = []; for (let i = 0; i <= 24; i++) { const z = lerp(-.026, .026, i / 24); sp.push(new THREE.Vector3(sx * (L / 2 + DOME * .74 + .0125), dY - .088, z)); sn.push(new THREE.Vector3(sx, 0, 0)); sa.push(new THREE.Vector3(0, 1, 0)); } stitch(sp, sn, sa, 0, .001); }
+      const dr = add(new THREE.TorusGeometry(.055, .011, 10, 28, Math.PI * 1.15), metal); dr.position.set(sx * (dX + .006), dY, 0); dr.rotation.set(0, sx * Math.PI / 2, Math.PI * .43);
       // swivel snap hook hanging off the D-ring: hook arc, shank, swivel collar, strap eye
-      { const hk = new THREE.Group(); hk.position.set(sx * (L / 2 + DOME * .86 + .034), H * .18 - .05, 0); hk.rotation.z = sx * .32; this.root.add(hk);
+      { const hk = new THREE.Group(); hk.position.set(sx * (dX + .034), dY - .05, 0); hk.rotation.z = sx * .32; this.root.add(hk);
         const part = (geo, y) => { const m = new THREE.Mesh(geo, metal); m.castShadow = m.receiveShadow = true; m.position.y = y; hk.add(m); return m; };
         const arc = part(new THREE.TorusGeometry(.036, .0095, 10, 30, Math.PI * 1.55), 0); arc.rotation.set(0, Math.PI / 2, 0); arc.rotateZ(-Math.PI * .28);
         part(new THREE.CylinderGeometry(.0105, .0105, .06, 12), -.064); part(new THREE.CylinderGeometry(.021, .021, .026, 20), -.104); part(new THREE.CylinderGeometry(.013, .013, .012, 16), -.122);
-        part(rectRing(.085, .05, .0075), -.15).rotation.y = Math.PI / 2; }
+        part(rectRing(.125, .05, .0075), -.15).rotation.y = Math.PI / 2; hk.updateMatrix(); eyes[sx > 0 ? 1 : 0] = new THREE.Vector3(0, -.15, 0).applyMatrix4(hk.matrix); } // eye wide enough for the 1" strap
       { const sp = [], sn = [], sa = [], rr = .93; for (let i = 0; i <= 120; i++) { const v = i / 120 * Math.PI * 2, [y, z] = sec(v, end * rr); sp.push(new THREE.Vector3(sx * (L / 2 + DOME * (1 - rr * rr)), y, z)); sn.push(new THREE.Vector3(sx, 0, 0)); sa.push(new THREE.Vector3(0, y, z).normalize()); } stitch(sp, sn, sa, 0, .003); }
       cap.castShadow = true;
     });
     // flat band helper: centres + outward normals + width axis → box-section strap
-    const band = (pts, nrm, ax, w, t, mat) => {
-      const pos = [], idx = [], n = pts.length;
-      pts.forEach((p, i) => { const o = nrm[i].clone().multiplyScalar(t / 2), a = ax[i].clone().multiplyScalar(w / 2);
-        [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sa, so]) => { const q = p.clone().addScaledVector(a, sa).addScaledVector(o, so); pos.push(q.x, q.y, q.z); }); });
-      for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + (k + 1) % 4, c = a + 4, e = b + 4; idx.push(a, c, b, b, c, e); }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return add(geo, mat);
+    // Each side is its own strip of vertices (flat faces, crisp corners: shared corners shaded every strap like a rubber
+    // tube). Face and back take `mat`; the two cut edges take edge paint when the strap is leather trim.
+    const band = (pts, nrm, ax, w, t, mat, edge = mat === trim ? edgeMat : mat) => {
+      const pos = [], uv = [], idx = [], n = pts.length, C = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+      const corner = (i, k) => { const [sa, so] = C[k % 4]; return pts[i].clone().addScaledVector(ax[i], sa * w / 2).addScaledVector(nrm[i], so * t / 2); };
+      let s = 0; const sl = pts.map((p, i) => (i ? (s += p.distanceTo(pts[i - 1])) : 0));
+      const face = k => { const base = pos.length / 3; for (let i = 0; i < n; i++) [k, k + 1].forEach((kk, j) => { const q = corner(i, kk); pos.push(q.x, q.y, q.z); uv.push(sl[i] * 2, j * (k % 2 ? t : w) * 2); });
+        for (let i = 0; i < n - 1; i++) { const a = base + i * 2, b = a + 1, c = a + 2, e = a + 3; idx.push(a, c, b, b, c, e); } };
+      face(0); face(2); const nFace = idx.length; face(1); face(3);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+      geo.addGroup(0, nFace, 0); geo.addGroup(nFace, idx.length - nFace, 1); geo.computeVertexNormals(); return add(geo, [mat, edge]);
     };
     // handle straps wrap under the bag; they stop short of the zip
     const xs = L * .19, gap = .42, top = [];
@@ -3129,33 +3202,69 @@ const Studio = {
       band(pts, nrm, ax, .012, .014, new THREE.MeshStandardMaterial({ color: '#0c0c0e', roughness: .8 }));
       ribbon(pts, nrm, ax, 0, .034, .0085, new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1] + .08, envMapIntensity: 2.4, alphaMap: TEX.zipTeeth(), alphaTest: .5, side: THREE.DoubleSide }), .0115); // interlocked metal teeth
       [-1, 1].forEach(k => stitch(pts, nrm, ax, k * .037, .0075));
-      const pull = add(new RoundedBoxGeometry(.05, .016, .16, 2, .008), metal); pull.position.set(L * .3, H / 2 + .02, .06); pull.rotation.x = -.4;
-      const pt = add(new RoundedBoxGeometry(.06, .012, .22, 2, .006), trim); pt.position.set(L * .3, H / 2 + .015, .2); pt.rotation.x = -.6; }
+      // slider on the track, bail toward the front, and a folded leather pull lying over the curve of the bag
+      const up = .8, xp = (up - .5) * L, yc = sec(Math.PI, rad(up, Math.PI))[0];
+      const sld = add(new RoundedBoxGeometry(.075, .02, .046, 2, .007), metal); sld.position.set(xp, yc + .017, 0);
+      const bail = add(new THREE.TorusGeometry(.014, .0045, 8, 20), metal); bail.position.set(xp, yc + .022, .032); bail.rotation.y = Math.PI / 2; bail.rotation.z = .5;
+      { const tp = [], tn = [], ta = []; let s = 0, prev = null;
+        for (let v = Math.PI - .05; s < .25 && v > Math.PI / 2; v -= .004) { const [y, z] = sec(v, rad(up, v)), [y2, z2] = sec(v - .004, rad(up, v - .004)), tg = new THREE.Vector3(0, y2 - y, z2 - z).normalize(), nn = new THREE.Vector3(0, tg.z, -tg.y); if (nn.y * y + nn.z * z < 0) nn.negate();
+          const p = new THREE.Vector3(xp, y, z).addScaledVector(nn, .011); if (prev) s += p.distanceTo(prev); prev = p; tp.push(p); tn.push(nn); ta.push(new THREE.Vector3(1, 0, 0)); }
+        band(tp, tn, ta, .046, .009, trim);
+        [-1, 1].forEach(k => stitch(tp.slice(2, -3), tn.slice(2, -3), ta.slice(2, -3), k * .014, .0048)); } }
     // rolled handles: front and back arches meet under a snap wrap
     const apexY = H / 2 + H * .47; // handles sit low and relaxed, not as tall hoops
     [[top[0], top[2]], [top[1], top[3]]].forEach(([a, b]) => {
       const zs = Math.sign(a.z), mid = new THREE.Vector3(0, apexY, zs * .045);
-      const curve = new THREE.CatmullRomCurve3([a.clone().add(new THREE.Vector3(0, -.02, 0)), a.clone().add(new THREE.Vector3(0, .16, -zs * .03)), new THREE.Vector3(a.x * .78, apexY - .22, zs * .1), mid, new THREE.Vector3(b.x * .78, apexY - .22, zs * .1), b.clone().add(new THREE.Vector3(0, .16, -zs * .03)), b.clone().add(new THREE.Vector3(0, -.02, 0))]);
-      add(new THREE.TubeGeometry(curve, 120, .036, 14, false), trim);
+      // each end lies flat along its strap, folds over the ring's top bar, then turns up into the arch
+      const sf = p => { const nn = new THREE.Vector3(0, p.y, p.z).normalize(), tt = new THREE.Vector3().crossVectors(nn, new THREE.Vector3(1, 0, 0)).normalize(); if (tt.y < 0) tt.negate(); return [nn, tt]; }, [na, ta] = sf(a), [nb, tb] = sf(b);
+      const foot = (p, n, t) => [p.clone().addScaledVector(t, .03).addScaledVector(n, .024), p.clone().addScaledVector(t, .074).addScaledVector(n, .034), p.clone().addScaledVector(t, .1).addScaledVector(n, .1)];
+      const curve = new THREE.CatmullRomCurve3([...foot(a, na, ta), new THREE.Vector3(a.x * .8, apexY - .22, zs * .1), mid, new THREE.Vector3(b.x * .8, apexY - .22, zs * .1), ...foot(b, nb, tb).reverse()]);
+      { // rolled leather handle: an oval over a cord core (about 5/8" across), flattening into tabs where it loops through
+        // the rings, with the closing seam stitched along the underside. Frames come from the arch's own plane, so no twist.
+        const N = 150, R = 20, P = curve.getSpacedPoints(N), A0 = P[0], A1 = P[N], M = P[N / 2], Bn = new THREE.Vector3().crossVectors(A1.clone().sub(A0), M.clone().sub(A0)).normalize();
+        const fr = P.map((p, i) => { const T = curve.getTangentAt(i / N), Nn = new THREE.Vector3().crossVectors(Bn, T).normalize(); return [T, Nn]; });
+        const sgn = Math.sign(fr[N / 2][1].dot(A0.clone().lerp(A1, .5).sub(M))) || 1; // in-plane normal side that faces the bag = underside
+        const pos = [], uv = [], idx = []; let s = 0;
+        const eN = [na, nb].map(n => n.clone().multiplyScalar(Math.sign(n.dot(Bn)) || 1)); // flat tabs turn to lie on the strap: thin axis → surface normal
+        P.forEach((c, i) => { if (i) s += c.distanceTo(P[i - 1]); const t = i / N, flat = 1 - THREE.MathUtils.smoothstep(Math.min(t, 1 - t), 0, .14), rx = lerp(.029, .038, flat), ry = lerp(.024, .0065, flat), T = fr[i][0];
+          const thin = Bn.clone().lerp(eN[t < .5 ? 0 : 1], flat).normalize(), wide = new THREE.Vector3().crossVectors(thin, T).normalize(); thin.crossVectors(T, wide);
+          for (let j = 0; j <= R; j++) { const th = j / R * Math.PI * 2, q = c.clone().addScaledVector(wide, rx * Math.cos(th) * sgn).addScaledVector(thin, ry * Math.sin(th)); pos.push(q.x, q.y, q.z); uv.push(s * 2, j / R * .2); } });
+        for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + 1, c2 = a + R + 1, e = c2 + 1; idx.push(a, b, c2, b, e, c2); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); add(geo, trim);
+        const i0 = Math.round(N * .13), i1 = Math.round(N * .87), sp = [], sn = [], sa = [];
+        for (let i = i0; i <= i1; i++) { const Nn = fr[i][1].clone().multiplyScalar(sgn); sp.push(P[i].clone().addScaledVector(Nn, .029)); sn.push(Nn); sa.push(Bn.clone()); }
+        stitch(sp, sn, sa, 0, .001); }
       [a, b].forEach(p => { const nn = new THREE.Vector3(0, p.y, p.z).normalize(), X = new THREE.Vector3(1, 0, 0), tt = new THREE.Vector3().crossVectors(nn, X).normalize(); if (tt.y < 0) tt.negate();
         const ring = add(rectRing(.2, .078, .0095), metal); ring.position.copy(p).addScaledVector(tt, .035).addScaledVector(nn, .014); ring.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, tt, new THREE.Vector3().crossVectors(X, tt))); /* rectangular ring: the strap folds over one bar, the handle over the other */
         [-1, 1].forEach(k => { const rv = add(new THREE.CylinderGeometry(.014, .014, .012, 16), metal); rv.position.copy(p).add(new THREE.Vector3(0, -.05 - k * .045, 0)).addScaledVector(new THREE.Vector3(0, p.y, p.z).normalize(), .013); rv.lookAt(rv.position.clone().add(new THREE.Vector3(0, p.y, p.z))); rv.rotateX(Math.PI / 2); }); });
     });
-    { const wl = H * .26, wrap = add(new THREE.CapsuleGeometry(.056, wl, 8, 24), trim); wrap.position.set(0, apexY, 0); wrap.rotation.z = Math.PI / 2; wrap.scale.set(1, 1, 1.22); // short leather grip wrap, closed by two snaps
-      [-1, 1].forEach(k => { const snap = add(new THREE.SphereGeometry(.024, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal); snap.scale.y = .45; snap.position.set(k * wl * .3, apexY + .055, 0);
-        const sp = [], sn = [], sa = []; for (let i = 0; i <= 40; i++) { const a = -Math.PI * .1 + i / 40 * Math.PI * 1.2, c = Math.cos(a), s = Math.sin(a); sp.push(new THREE.Vector3(k * (wl / 2 + .012), apexY + s * .056, c * .056 * 1.22)); sn.push(new THREE.Vector3(0, s, c).normalize()); sa.push(new THREE.Vector3(1, 0, 0)); } stitch(sp, sn, sa, 0, .003); }); }
+    { // grip wrap: a sleeve of leather (real wall thickness, painted cut ends) folded round both handles, the overlap
+      // closed by two snaps on top and stitched across at each end. A capsule here read as a plastic pill.
+      const wl = H * .26, hw = .086, hh = .037, rr = (w, h, r) => { const s = new THREE.Shape(), P = Math.PI; s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.absarc(w - r, -h + r, r, -P / 2, 0); s.lineTo(w, h - r); s.absarc(w - r, h - r, r, 0, P / 2); s.lineTo(-w + r, h); s.absarc(-w + r, h - r, r, P / 2, P); s.lineTo(-w, -h + r); s.absarc(-w + r, -h + r, r, P, P * 1.5); return s; };
+      const sh = rr(hw, hh, .03), hole = rr(hw - .007, hh - .007, .024); sh.holes.push(hole);
+      const wg = new THREE.ExtrudeGeometry(sh, { depth: wl, bevelEnabled: false, curveSegments: 10 }); wg.translate(0, 0, -wl / 2); wg.rotateY(Math.PI / 2); wg.translate(0, apexY, 0); add(wg, [edgeMat, trim]); // group 0 = cut ends
+      const lap = add(new THREE.BoxGeometry(wl, .005, .05), [edgeMat, edgeMat, trim, trim, edgeMat, edgeMat]); lap.position.set(0, apexY + hh + .0025, -.012); // overlap edge of the fold
+      const per = sh.getPoints(10).map(p => new THREE.Vector3(0, p.y, -p.x)); // perimeter in the y-z plane (shape x maps to -z)
+      [-1, 1].forEach(k => { const snap = add(new THREE.SphereGeometry(.019, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal); snap.scale.y = .4; snap.position.set(k * wl * .28, apexY + hh + .005, .004);
+        const sp = [], sn = [], sa = []; per.forEach(p => { const n = p.clone().setX(0); n.y /= hh; n.z /= hw; n.normalize(); sp.push(new THREE.Vector3(k * (wl / 2 - .016), apexY + p.y, p.z)); sn.push(n); sa.push(new THREE.Vector3(1, 0, 0)); }); sp.push(sp[0].clone()); sn.push(sn[0].clone()); sa.push(sa[0].clone()); stitch(sp, sn, sa, 0, .0015); }); }
     // shoulder strap: ring to ring, draped across the front with a pad
-    { const c = new THREE.CatmullRomCurve3([[-1, .18, 0], [-1.09, -.08, .22], [-.85, -.5, .62], [-.3, -.66, .78], [.3, -.62, .8], [.85, -.45, .62], [1.09, -.06, .22], [1, .18, 0]].map(([x, y, z]) => new THREE.Vector3(x * (L / 2 + .06), y * H, z * D)));
-      const pts = c.getSpacedPoints(160), nrm = [], ax = []; pts.forEach((p, i) => { const tg = c.getTangentAt(i / 160), a = new THREE.Vector3().crossVectors(tg, new THREE.Vector3(0, 0, 1)).normalize(); ax.push(a); nrm.push(new THREE.Vector3().crossVectors(a, tg).normalize()); });
+    // Each end hangs from its snap hook's eye and twists flat through it (face to the end panel), then settles face-out across
+    // the front; the end folds back through the eye and is box-stitched, as on a real strap.
+    { const ey = e => e.clone().add(new THREE.Vector3(0, -.012, 0)), drop = e => e.clone().add(new THREE.Vector3(Math.sign(e.x) * .012, -.14, .015)), c = new THREE.CatmullRomCurve3([ey(eyes[0]), drop(eyes[0]), ...[[-1.07, -.2, .3], [-.85, -.5, .62], [-.3, -.66, .78], [.3, -.62, .8], [.85, -.45, .62], [1.07, -.18, .3]].map(([x, y, z]) => new THREE.Vector3(x * (L / 2 + .06), y * H, z * D)), drop(eyes[1]), ey(eyes[1])]);
+      const pts = c.getSpacedPoints(160), nrm = [], ax = []; pts.forEach((p, i) => { const t = i / 160, tg = c.getTangentAt(t), e = 1 - THREE.MathUtils.smoothstep(Math.min(t, 1 - t), .03, .17), want = new THREE.Vector3(0, 0, 1).lerp(new THREE.Vector3(Math.sign(p.x), 0, 0), e).normalize(), a = new THREE.Vector3().crossVectors(tg, want).normalize(); ax.push(a); nrm.push(new THREE.Vector3().crossVectors(a, tg).normalize()); });
       band(pts, nrm, ax, .105, .014, trim);
       [-1, 1].forEach(e => stitch(pts, nrm, ax, e * .041, .0085));
+      { const k = Math.max(3, Math.round(.17 / (c.getLength() / 160))); [[0, k], [160 - k, 160]].forEach(([i0, i1]) => { const sl = a => a.slice(i0, i1 + 1);
+          band(sl(pts).map((p, j) => p.clone().addScaledVector(nrm[i0 + j], -.0145)), sl(nrm), sl(ax), .105, .014, trim); // folded-back layer
+          [i0 ? i0 + 1 : i1 - 1, i0 ? i0 + Math.round(k * .6) : Math.round(k * .4)].forEach(i => { const tg = c.getTangentAt(i / 160), sp = [], sn = [], sa = []; for (let j = 0; j <= 16; j++) { sp.push(pts[i].clone().addScaledVector(ax[i], lerp(-.041, .041, j / 16))); sn.push(nrm[i]); sa.push(tg); } stitch(sp, sn, sa, 0, .0085); }); }); }
       const k = 80, pad = add(new RoundedBoxGeometry(.48, .15, .03, 6, .0148), trim); pad.position.copy(pts[k]).addScaledVector(nrm[k], .02); pad.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(c.getTangentAt(.5), ax[k].clone().negate(), nrm[k]));
       const bq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(c.getTangentAt(118 / 160), ax[118].clone().negate(), nrm[118])); // length-adjusting slider: frame + centre bar
       const bk = add(rectRing(.085, .145, .008), metal); bk.position.copy(pts[118]).addScaledVector(nrm[118], .01); bk.quaternion.copy(bq);
       const bar = add(new THREE.CylinderGeometry(.007, .007, .135, 10), metal); bar.position.copy(pts[118]).addScaledVector(nrm[118], .016); bar.quaternion.copy(bq); }
-    // luggage tag off the front-right handle ring
-    { const p = top[3], tag = add(new RoundedBoxGeometry(.24, .36, .025, 3, .012), trim); tag.position.set(p.x + .17, p.y - .32, p.z + .08); tag.rotation.set(-.12, .25, -.18);
-      const lp = add(new RoundedBoxGeometry(.045, .26, .014, 2, .006), trim); lp.position.set(p.x + .09, p.y - .07, p.z + .05); lp.rotation.z = .55; }
+    // the swing tag loops through the outer bar of the front-right handle ring (the old leather luggage tag sat buried
+    // inside the body with only its loop poking out as a stray flap)
+    { const p = top[3], nn = new THREE.Vector3(0, p.y, p.z).normalize(), tt = new THREE.Vector3().crossVectors(nn, new THREE.Vector3(1, 0, 0)).normalize(); if (tt.y < 0) tt.negate();
+      this.tagAnchor = p.clone().addScaledVector(tt, .035).addScaledVector(nn, .014).add(new THREE.Vector3(.1, 0, 0)); }
     // base studs
     [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => { const s = add(new THREE.SphereGeometry(.036, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), metal); s.rotation.x = Math.PI; s.scale.y = .6; s.position.set(a * L * .36, -H / 2 + .004, b * D * .3); }); // domed feet
     this.modelMeshes = [body]; this.torso = body;
@@ -3593,12 +3702,26 @@ const Panels = {
   seg(path, label, val, opts) { return `<div class="fld"><label>${label}</label><div class="seg" data-segbind="${path}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(val) ? 'on' : ''}">${l}</button>`).join('')}</div></div>`; },
   // colour that follows a default (rib, sleeve, body) until set; the button hands it back to the default
   trimColor(path, label, val, clearLabel) { return `<div class="fld"><label>${label}</label><div class="row"><input type="color" data-bind="${path}" value="${val}"><button class="btn sm" data-clear="${path}" title="Follow the default again">${clearLabel}</button></div></div>`; },
+  // Sections: every paintable zone of a top side by side (the same bindings as the detailed controls below), and a
+  // pick on the model that opens the colour of whatever part is clicked
+  zoneSecs(d) {
+    const g = d.garment, T = topSpec(d), hood = T.collar === 'hood';
+    const z = [['body', 'garment.color', 'Body', g.color], ['sleeveL', 'garment.sleeveColor', 'L sleeve', sleeveHex(g)], ['sleeveR', 'garment.sleeveColorR', 'R sleeve', sleeveHexR(g)],
+      hood ? ['hood', 'garment.hoodColor', 'Hood', T.hoodCol] : ['collar', 'garment.collarColor', T.collar === 'vinsert' ? 'Collar + V' : 'Collar', T.collarCol],
+      ...(T.long || g.cuffColor ? [['cuff', 'garment.cuffColor', T.long ? 'Cuffs' : 'Hem band', T.cuffCol || sleeveHex(g)]] : []),
+      ...(T.placketLen ? [['placket', 'garment.placketColor', 'Placket', T.placketCol]] : []),
+      ...(T.fleece ? [['hem', 'garment.hemColor', 'Waistband', T.hemCol]] : []),
+      ...(T.stripes ? [['stripe', 'garment.slvStripeCol', 'Stripes', T.stripeCol]] : []),
+      ...(T.hoops ? [['hoop', 'garment.hoopCol', 'Hoops', T.hoopCol]] : [])];
+    return `<div class="zsecs">${z.map(([k, p, l, v]) => `<label class="zsec" data-zone="${k}" title="${l}"><input type="color" data-bind="${p}" value="${String(v).toLowerCase()}"><span>${l}</span></label>`).join('')}</div>
+      <button class="btn sm block" style="margin-top:8px" id="zonePick">Pick a section on the model</button>`;
+  },
   // Tops: trend presets, collar, waistband rib, rugby hoops
   topSecs(d) {
     const T = topSpec(d), hood = T.collar === 'hood', kv = o => Object.entries(o).map(([k, v]) => [k, v.label]);
     return `<div class="sec"><h4><em>K</em>Trend presets<span class="r cap">FW26</span></h4><div class="grid2">${TOP_PRESETS.map(([n, , cat], i) => `<button class="btn sm" style="justify-content:flex-start" data-tpre="${i}" title="Sets collar, sleeves, stripes and trim colours${cat !== d.category ? '. Switches to ' + CATS[cat].label : ''}">${n}</button>`).join('')}</div>
       <p class="hint" style="margin-top:8px">Looks from the Nov 2026 trend read. A preset sets the collar, sleeves, stripes and trim colours and, where the look needs it, the fabric, fit or silhouette. Body colour and prints stay as they are.</p></div>
-    <div class="sec"><h4><em>N</em>Collar &amp; ribs</h4>${hood ? '<p class="hint">Hoodie: the hood is the collar. Cuffs are under Sleeves, the waistband is below.</p>' : `
+    <div class="sec"><h4><em>N</em>Collar &amp; ribs</h4>${hood ? `<div class="grid2">${this.trimColor('garment.hoodColor', 'Hood', T.hoodCol, '= Body')}<div></div></div><p class="hint" style="margin-top:8px">Hood panels and lining, in the body fabric. Cuffs are under Sleeves, the waistband is below.</p>` : `
       <div class="fld"><label>Style</label><div class="seg wrap" data-segbind="garment.collar">${Object.entries(COLLARS).map(([k, v]) => `<button data-v="${k}" class="${k === T.collar ? 'on' : ''}">${v.seg}</button>`).join('')}</div></div>
       <div class="grid2" style="margin-top:10px">${this.trimColor('garment.collarColor', T.collar === 'vinsert' ? 'Collar + V' : 'Collar', T.collarCol, '= Rib')}${this.select('garment.collarFab', 'Collar fabric', T.collarFab, kv(TRIM_FABS))}</div>
       ${T.placketLen ? `<div class="grid2" style="margin-top:10px">${this.trimColor('garment.placketColor', 'Placket', T.placketCol, T.collar === 'rugby' ? '= Collar' : '= Body')}<div class="fld"><label>Buttons<b>${T.buttons}</b></label><input type="color" data-bind="garment.btnColor" value="${T.btn}"></div></div>` : ''}
@@ -3668,7 +3791,7 @@ const Panels = {
         <div class="fld" style="margin-top:12px"><label>3D model<b>${g.model ? 'Uploaded GLB' : Models.peek(d) ? 'Studio default' : 'Built-in shape'}</b></label>
           <div class="grid2"><button class="btn sm" id="mdlUp">Upload GLB</button>${g.model ? '<button class="btn sm" id="mdlRm">Remove</button>' : `<span class="hint" style="align-self:center">CLO · Marvelous · marketplace</span>`}</div>
           ${g.model || Models.peek(d) ? `<div style="margin-top:8px">${this.select('garment.modelRot', 'Facing', g.modelRot || 0, [[0, 'As exported'], [90, 'Rotate 90°'], [180, 'Rotate 180°'], [270, 'Rotate 270°']])}</div>` : ''}</div></div>
-        <div class="sec"><h4><em>B</em>Color</h4>${this.colorField('garment.color', 'Body', g.color)}<div class="grid2" style="margin-top:10px">${this.select('garment.pattern', 'Fabric pattern', g.pattern || 'solid', Object.entries(PATTERNS))}${g.pattern && g.pattern !== 'solid' ? this.range('garment.plaidScale', 'Scale', num(g.plaidScale) || 1, .4, 3, .1) : ''}</div>${(g.pattern && g.pattern !== 'solid') || g.doubleWB === '1' ? `<div class="grid3" style="margin-top:8px"><div class="fld"><label>Ground</label><input type="color" data-bind="garment.plaid1" value="${g.plaid1 || '#14172B'}"></div><div class="fld"><label>Stripe</label><input type="color" data-bind="garment.plaid2" value="${g.plaid2 || '#B98A4A'}"></div><div class="fld"><label>Accent</label><input type="color" data-bind="garment.plaid3" value="${g.plaid3 || '#EEF1F9'}"></div></div>` : ''}${d.category === 'pants' || d.category === 'shorts' ? `<div class="grid2" style="margin-top:10px">${this.select('garment.doubleWB', 'Double waistband', g.doubleWB || '', [['', 'No'], ['1', 'Yes']])}${g.doubleWB === '1' ? this.select('garment.wb2Style', 'Build', wb2Spec(g).style, [['boxer', 'Built-in boxer'], ['band', 'Second band']]) : ''}</div>${g.doubleWB === '1' ? (w => `<div class="grid2" style="margin-top:8px">${this.select('garment.wb2Pattern', w.style === 'boxer' ? 'Boxer fabric' : 'Band fabric', w.pattern, [['plaid', 'Plaid'], ['gingham', 'Gingham'], ['pinstripe', 'Pinstripe'], ['solid', 'Solid']])}${w.pattern === 'solid' ? `<div class="fld"><label>Solid color</label><input type="color" data-bind="garment.wb2Color" value="${w.color}"></div>` : '<div class="fld"><label>Colors</label><span class="hint">Ground / Stripe / Accent above</span></div>'}</div>
+        <div class="sec"><h4><em>B</em>Color</h4>${this.colorField('garment.color', 'Body', g.color)}${isTop(d.category) ? this.zoneSecs(d) : ''}<div class="grid2" style="margin-top:10px">${this.select('garment.pattern', 'Fabric pattern', g.pattern || 'solid', Object.entries(PATTERNS))}${g.pattern && g.pattern !== 'solid' ? this.range('garment.plaidScale', 'Scale', num(g.plaidScale) || 1, .4, 3, .1) : ''}</div>${(g.pattern && g.pattern !== 'solid') || g.doubleWB === '1' ? `<div class="grid3" style="margin-top:8px"><div class="fld"><label>Ground</label><input type="color" data-bind="garment.plaid1" value="${g.plaid1 || '#14172B'}"></div><div class="fld"><label>Stripe</label><input type="color" data-bind="garment.plaid2" value="${g.plaid2 || '#B98A4A'}"></div><div class="fld"><label>Accent</label><input type="color" data-bind="garment.plaid3" value="${g.plaid3 || '#EEF1F9'}"></div></div>` : ''}${d.category === 'pants' || d.category === 'shorts' ? `<div class="grid2" style="margin-top:10px">${this.select('garment.doubleWB', 'Double waistband', g.doubleWB || '', [['', 'No'], ['1', 'Yes']])}${g.doubleWB === '1' ? this.select('garment.wb2Style', 'Build', wb2Spec(g).style, [['boxer', 'Built-in boxer'], ['band', 'Second band']]) : ''}</div>${g.doubleWB === '1' ? (w => `<div class="grid2" style="margin-top:8px">${this.select('garment.wb2Pattern', w.style === 'boxer' ? 'Boxer fabric' : 'Band fabric', w.pattern, [['plaid', 'Plaid'], ['gingham', 'Gingham'], ['pinstripe', 'Pinstripe'], ['solid', 'Solid']])}${w.pattern === 'solid' ? `<div class="fld"><label>Solid color</label><input type="color" data-bind="garment.wb2Color" value="${w.color}"></div>` : '<div class="fld"><label>Colors</label><span class="hint">Ground / Stripe / Accent above</span></div>'}</div>
           <div class="grid2" style="margin-top:8px">${this.range('garment.wb2H', 'Shows above waist', w.H, .75, 4, .125, frac)}${w.style === 'boxer' ? this.range('garment.wb2E', 'Elastic height', w.E, .75, 2, .125, frac) : ''}</div>
           ${w.style === 'boxer' ? `<div class="grid2" style="margin-top:8px"><div class="fld"><label>Elastic</label><input type="color" data-bind="garment.wb2Elastic" value="${w.elastic}"></div><div class="fld"><label>Knit-in text color</label><input type="color" data-bind="garment.wb2Ink" value="${w.ink}"></div></div><div class="fld" style="margin-top:8px"><label>Knit-in text</label><input class="in" data-bind="garment.wb2Text" maxlength="40" value="${esc(g.wb2Text ?? "DON'T POSTPONE PASSION")}"></div>` : ''}`)(wb2Spec(g)) : ''}` : ''}
           ${d.category === 'shorts' && !g.model ? (b => `<div class="grid2" style="margin-top:10px">${this.select('garment.cordBrand', 'Drawcord branding', b, [['none', 'None'], ['logo', 'DPP logo'], ['text', 'Text'], ['both', 'Logo + text']])}${b !== 'none' ? `<div class="fld"><label>Branding color</label><input type="color" data-bind="garment.cordInk" value="${g.cordInk || '#14172B'}"></div>` : ''}</div>${b === 'text' || b === 'both' ? `<div class="fld" style="margin-top:8px"><label>Drawcord text</label><input class="in" data-bind="garment.cordText" maxlength="40" value="${esc(g.cordText ?? TAG_TEXT)}"></div>` : ''}<p class="hint" style="margin:6px 0 0">The cord takes the Waistband / trim color; left at the default it runs a shade off the body.</p>`)(g.cordBrand || 'none') : ''}
@@ -3735,6 +3858,10 @@ const Panels = {
     $$('[data-copy]', L).forEach(b => b.onclick = () => { setPath(d, b.dataset.copy, d.garment.color); if (b.dataset.copy === 'garment.sleeveColor') d.garment.sleeveColorR = ''; touch(); Studio.build(); this.studio(); });
     $$('[data-copyl]', L).forEach(b => b.onclick = () => { d.garment.sleeveColorR = ''; touch(); Studio.build(); this.studio(); });
     $$('[data-clear]', L).forEach(b => b.onclick = () => { setPath(d, b.dataset.clear, ''); syncSpec(d); touch(); Studio.build(); this.studio(); });
+    const zp = L.querySelector('#zonePick'); if (zp) zp.onclick = () => Studio.pickOnce(hit => { // the clicked part's colour chip flashes and its picker opens
+      const z = Studio.zoneAt(hit), el = L.querySelector(`.zsec[data-zone="${z}"]`) || L.querySelector('.zsec[data-zone="body"]'); if (!el) return;
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); el.querySelector('input')?.click();
+    }, 'Click a part of the piece: sleeve, collar, cuff, hood…', true);
     $$('[data-tpre]', L).forEach(b => b.onclick = () => {
       const [name, set, cat] = TOP_PRESETS[b.dataset.tpre], g = d.garment;
       if (cat !== d.category) setCategory(d, cat);
@@ -4450,6 +4577,7 @@ function styleDescription(d) {
     if (L.toLowerCase() !== R.toLowerCase()) trims.push(`split sleeves, ${hx(L)} left and ${hx(R)} right as worn`); else if (L.toLowerCase() !== b) trims.push(`contrast ${T.raglan ? 'raglan ' : ''}sleeves in ${hx(L)}`);
     if (T.collar !== 'hood' && dif(T.collarCol) && T.collarCol.toLowerCase() !== String(g.trim).toLowerCase()) trims.push(`${T.collar === 'vinsert' ? 'collar and V-insert' : 'collar'} in ${hx(T.collarCol)}`);
     if (T.placketLen && dif(T.placketCol)) trims.push(`placket in ${hx(T.placketCol)}`);
+    if (T.collar === 'hood' && dif(T.hoodCol)) trims.push(`contrast hood in ${hx(T.hoodCol)}`);
     if (T.cuffCol && dif(T.cuffCol) && T.cuffCol.toLowerCase() !== String(g.trim).toLowerCase()) trims.push(`${T.long ? 'cuffs' : 'ringer sleeve bands'} in ${hx(T.cuffCol)}`);
     if (T.fleece && dif(T.hemCol) && T.hemCol.toLowerCase() !== String(g.trim).toLowerCase()) trims.push(`waistband rib in ${hx(T.hemCol)}`);
     if (T.stripes) trims.push(`${T.stripes} sleeve stripe${T.stripes > 1 ? 's' : ''} in ${hx(T.stripeCol)} ${T.stripePos === 'elbow' ? 'at the elbow' : 'above the cuff'}`);
@@ -4552,7 +4680,7 @@ const TechPack = {
         ['Edition', `N° ${String(W.editionNo).padStart(3, '0')} of ${d.edition || 150}`], ['Caseback', esc(W.engraving)], ...tagRows(d)]; })()
       : [['Body fabric', `${f.label} · ${f.comp}`], ['Fit', FITS[g.fit].label], ['Wash / finish', FINISHES[g.finish || 'none'].label], ...(d.category === 'socks' ? [['Sock style', g.sockStyle === 'noshow' ? 'No-show' : 'Crew'], ['Heel & toe', g.sockAccent === '1' ? `<span class="tp-sw" style="background:${g.stitch}"></span>${g.stitch.toUpperCase()}` : 'Self'], ['Cuff', g.sockCuff === '1' ? `<span class="tp-sw" style="background:${g.trim}"></span>${g.trim.toUpperCase()}` : 'Self'], ['Cuff stripes', num(g.stripes) ? ` × 1/2" · <span class="tp-sw" style="background:${g.stripeCol}"></span>${String(g.stripeCol).toUpperCase()}` : 'None']] : []), ...(g.pattern && g.pattern !== 'solid' ? [['Fabric pattern', ` · <span class="tp-sw" style="background:${g.plaid1}"></span><span class="tp-sw" style="background:${g.plaid2}"></span><span class="tp-sw" style="background:${g.plaid3}"></span>`]] : []), ...(g.doubleWB === '1' ? (w => { const sw = h => `<span class="tp-sw" style="background:${h}"></span>`, fab = w.pattern === 'solid' ? `Solid poplin ${sw(w.color)}${String(w.color).toUpperCase()}` : `${PATTERNS[w.pattern].split(' ')[0]} poplin ${sw(g.plaid1)}${sw(g.plaid2)}${sw(g.plaid3)}`; return [['Double waist', w.style === 'boxer' ? `Built-in boxer · ${frac(w.H)}" above main waistband` : `Second band · ${frac(w.H)}" above main waistband`], [w.style === 'boxer' ? 'Inner yoke' : 'Second band', `${fab}${w.style === 'boxer' ? ` · ${frac(w.reveal)}" showing` : ''}`], ...(w.style === 'boxer' ? [['Inner elastic', `Jacquard · ${frac(w.E)}" · ${sw(w.elastic)}${String(w.elastic).toUpperCase()} / ${sw(w.ink)}${String(w.ink).toUpperCase()}${w.text ? ` · “${esc(w.text)}”` : ''}`]] : [])]; })(wb2Spec(g)) : []), ['Distressing', DISTRESS[g.distress || 'none'].label], ['Body color', `<span class="tp-sw" style="background:${g.color}"></span>${g.color.toUpperCase()}`], ['Rib / trim', `<span class="tp-sw" style="background:${g.trim}"></span>${g.trim.toUpperCase()}`], ['Thread', `<span class="tp-sw" style="background:${g.stitch}"></span>${g.stitch.toUpperCase()} · tonal`], ['Front print', `${d.place.front.tech}${d.artwork.front.length ? '' : ' — no art'}`], ['Back print', `${d.place.back.tech}${d.artwork.back.length ? '' : ' — no art'}`],
         ...(isTop(d.category) ? (T => { const sw = h => `<span class="tp-sw" style="background:${h}"></span>${String(h).toUpperCase()}`; return [
-          ['Collar', T.collar === 'hood' ? 'Hood' : `${esc(COLLARS[T.collar].label)} · ${TRIM_FABS[T.collarFab].label} · ${sw(T.collarCol)}${T.placketLen ? ` · placket ${sw(T.placketCol)}, ${T.buttons} buttons ${sw(T.btn)}` : ''}${T.collar === 'qzip' ? ` · ${ZIPS[T.zip].label} zip ${frac(T.zipLen)}"` : ''}`],
+          ['Collar', T.collar === 'hood' ? `Hood · ${sw(T.hoodCol)}${T.hoodCol.toLowerCase() !== g.color.toLowerCase() ? ' (contrast, self fabric)' : ''}` : `${esc(COLLARS[T.collar].label)} · ${TRIM_FABS[T.collarFab].label} · ${sw(T.collarCol)}${T.placketLen ? ` · placket ${sw(T.placketCol)}, ${T.buttons} buttons ${sw(T.btn)}` : ''}${T.collar === 'qzip' ? ` · ${ZIPS[T.zip].label} zip ${frac(T.zipLen)}"` : ''}`],
           ['Sleeve build', `${SLEEVE_STYLES[T.raglan ? 'raglan' : 'setin']} · ${FABRICS[T.sleeveFab].label}${T.sleeveFab === g.fabric ? ' (self)' : ''}`],
           ...(T.long || g.cuffColor ? [[T.long ? 'Cuffs' : 'Sleeve hem band', `${sw(T.cuffCol || sleeveHex(g))}${T.long ? ' · ' + TRIM_FABS[T.cuffFab].label : ' · ringer band'}`]] : []),
           ...(T.fleece ? [['Waistband', `Rib · ${sw(T.hemCol)}`]] : []),
