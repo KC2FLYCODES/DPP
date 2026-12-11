@@ -302,6 +302,14 @@ textarea.tp-in{display:block;resize:none;overflow:hidden;field-sizing:content;li
 .cat-pick button svg{width:56px;height:56px}
 .cat-pick button.on{border-color:var(--sand);background:var(--raise)}
 .cat-pick button:hover{border-color:var(--muted)}
+/* turntable recording: covers the app while frames render (the stage canvas is resized underneath) */
+.recOv{position:fixed;inset:0;z-index:70;background:rgba(5,5,4,.78);backdrop-filter:blur(3px);display:grid;place-items:center}
+.recBox{width:min(340px,90vw);background:var(--char);border:1px solid var(--line-2);border-radius:6px;padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
+.recBox b{font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:14px;letter-spacing:.02em}
+.recBox .recPct{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sand-2)}
+.recBox i{grid-column:1/-1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.recBox em{display:block;height:100%;width:0;background:var(--sand);transition:width .15s linear}
+.recBox p{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 #toasts{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:8px}
 .toast{background:var(--bone);color:var(--ink);padding:10px 14px;border-radius:var(--r);font-weight:600;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .2s ease-out;max-width:360px}
 .toast.err{background:var(--signal);color:#fff}
@@ -2218,7 +2226,9 @@ const Studio = {
     const host = $('#stage');
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2)); // supersample on 1x screens
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .82;
+    // Khronos PBR Neutral, not ACES filmic: a lit front panel reads at its swatch (ACES greyed the DPP ink to #252531,
+    // lifted reds toward pink and dulled whites), which is what a supplier matches against
+    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .9;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(r.domElement);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color('#121527');
@@ -2243,7 +2253,7 @@ const Studio = {
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
     const loop = () => {
       requestAnimationFrame(loop);
-      if (S.view !== 'studio') return;
+      if (S.view !== 'studio' || this.rec) return; // a turntable recording drives its own frames
       ctl.autoRotate = this.spin; ctl.update(); this.tickHands(); this.draw(); Notes.tick();
     };
     loop();
@@ -2261,19 +2271,19 @@ const Studio = {
   sizeComposer() { const r = this.renderer, c = this.composer; if (!c) return; const pr = r.getPixelRatio(); c.setPixelRatio(pr); c.setSize(r.domElement.width / pr, r.domElement.height / pr); },
   // one frame: soft goods go through the AO composer, watches (transmission glass, mirror metal) render direct
   draw() {
-    const cp = this.camera.position, tg = this.controls.target; this.lights.rotation.y = this.aoOn ? Math.atan2(cp.x - tg.x, cp.z - tg.z) : 0;
+    const cp = this.camera.position, tg = this.controls.target; this.lights.rotation.y = this.aoOn || this.rec ? Math.atan2(cp.x - tg.x, cp.z - tg.z) : 0; // a turntable keeps every piece lit from the camera side, watches too
     if (!(this.composer && this.aoOn)) return this.renderer.render(this.scene, this.camera);
     const sc = this.scene, bg = sc.background; sc.background = this.preTone(bg); this.composer.render(); sc.background = bg;
   },
   // The composer tone-maps the whole frame, backdrop included. Feed it the colour that tone-maps back to the chosen backdrop
-  // (inverse of three's ACES filmic fit), so Studio / Pale / Concrete look the same with or without the AO pass.
+  // (inverse of three's PBR Neutral curve, solved numerically), so Studio / Pale / Concrete look the same with or without the AO pass.
   preTone(c) {
-    const k = c.getHex() + ':' + this.renderer.toneMappingExposure; if (this._pt?.k === k) return this._pt.c;
-    const I = new THREE.Matrix3().set(.59719, .35458, .04823, .076, .90834, .01566, .0284, .13383, .83777), O = new THREE.Matrix3().set(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602);
-    const v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(O.clone().invert());
-    const inv = t => { t = clamp(t, 0, .995); const A = 1 - t * .983729, B = .0245786 - t * .432951, C = -(.000090537 + t * .238081); return (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A); };
-    v.set(inv(v.x), inv(v.y), inv(v.z)).applyMatrix3(I.clone().invert()).multiplyScalar(.6 / this.renderer.toneMappingExposure);
-    const out = new THREE.Color().setRGB(Math.max(0, v.x), Math.max(0, v.y), Math.max(0, v.z)); this._pt = { k, c: out }; return out;
+    const e = this.renderer.toneMappingExposure, k = c.getHex() + ':' + e; if (this._pt?.k === k) return this._pt.c;
+    const T = v => { v = v.map(x => x * e); const lo = Math.min(...v), off = lo < .08 ? lo - 6.25 * lo * lo : .04; v = v.map(x => x - off); const pk = Math.max(...v), S0 = .76; if (pk < S0) return v;
+      const dd = 1 - S0, np = 1 - dd * dd / (pk + dd - S0), gg = 1 - 1 / (.15 * (pk - np) + 1); return v.map(x => x * np / pk * (1 - gg) + np * gg); }; // three's NeutralToneMapping, line for line
+    const want = [c.r, c.g, c.b].map(x => Math.min(x, .98)); let v = want.map(x => x / e);
+    for (let i = 0; i < 80; i++) { const t = T(v); v = v.map((x, j) => Math.max(0, x + (want[j] - t[j]) / e)); }
+    const out = new THREE.Color().setRGB(v[0], v[1], v[2]); this._pt = { k, c: out }; return out;
   },
   show() {
     if (!this.ok) this.init();
@@ -2526,8 +2536,11 @@ const Studio = {
         if (zc.r < 0.) zc = s > 0. ? uZSlvL : uZSlvR;
       }
       if (zc.r < 0. && s == 0.) { if (uZFleece > .5 && P.y < uZHem0 + uZHemH) zc = uZHemCol; else if (uZHoop > .5 && mod(floor((P.y - uZHem0) / uZHoopW), 2.) > .5) zc = uZHoopCol; }
-      if (uZFixed > .5) {} else if (zc.r >= 0.) diffuseColor.rgb = zc; else if (uZIsBody < .5) diffuseColor.rgb = uZBody;
+      if (uZFixed > .5) {} else if (zc.r >= 0.) { diffuseColor.rgb = zc; zSheen = mix(zc, vec3(1.), .3); } else if (uZIsBody < .5) { diffuseColor.rgb = uZBody; zSheen = mix(uZBody, vec3(1.), .3); }
     }`;
+    // sheen follows the colour picked above, per pixel: left to each triangle group's material it came from the group's
+    // own colour, so along a hoop or stripe edge every triangle that straddled it showed as a lighter or darker tooth
+    const SHEEN = '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nif (zSheen.r >= 0.) material.sheenColor = zSheen;\n#endif';
     const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; varying float vZs;';
     // stand collars: the body's own crew rib is baked into the model's normal map; inside a band round the neckline the
     // normal falls back to the plain surface (fading out at the band's edge), so the body reads as clean fabric up to the seam
@@ -2546,7 +2559,7 @@ const Studio = {
       addPatch(m, 'zone' + (S.panel ? 'P' : ''), sh => {
         Object.assign(sh.uniforms, U, { uZIsBody: { value: body ? 1 : 0 }, uZFixed: { value: fixed ? 1 : 0 } });
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vZs;\n#ifdef ZP_PANEL\nattribute float aZs;\n#endif').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef ZP_PANEL\nvZs = aZs;\n#else\nvZs = 0.;\n#endif');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DECL).replace('#include <map_fragment>', '#include <map_fragment>\n' + FRAG).replace('#include <normal_fragment_maps>', NORM);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DECL).replace('#include <map_fragment>', '#include <map_fragment>\nvec3 zSheen = vec3(-1.);\n' + FRAG).replace('#include <normal_fragment_maps>', NORM).replace('#include <lights_physical_fragment>', SHEEN);
       });
     };
     // materials + regrouped index
@@ -2565,11 +2578,16 @@ const Studio = {
   // One zone's material: body fabric shader settings, its own colour and fabric, the model's baked folds kept.
   zoneMat(o, col, fab, d) {
     const g = d.garment, Z = this.zfx || {}, tf = TRIM_FABS[fab], f = tf ? (fab === 'twill' ? 'twill' : fab === 'self' ? g.fabric : 'jersey') : FABRICS[fab] ? fab : g.fabric, F = FABRICS[f] || FABRICS.jersey;
-    const m = this.fabricMat(col, f, false, 30, 18, null);
+    // A zone in the body's own fabric (hoops, stripes, a recoloured sleeve, the V-insert) is built exactly like the body
+    // material: colour is decided per pixel by the zone shader, so the only edge is the colour edge. (Built any other way,
+    // e.g. a different bump strength, every triangle of the group showed as a light/dark facet along the band edges on
+    // the coarse long-sleeve mesh.)
+    const same = !tf?.rib && f === g.fabric;
+    const m = this.fabricMat(col, f, false, 30, 18, same ? Z.surf || null : null);
     if (tf?.rib) { m.bumpMap?.dispose(); m.bumpMap = TEX.rib(); m.bumpScale = fab === 'rib2' ? 2.2 : 1.5; m.roughness = .95; m.sheen = .6; }
     fabricFX(m, { ...(Z.fx || {}), woven: !!F.weave, tile: tf?.rib ? (fab === 'rib2' ? 3 : 4.5) : (F.weave ? 7 : 5) * (F.k || 1), edge: Z.dis !== 'none' && !!o.geometry.attributes.aEdge });
     const b = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (b.normalMap) { m.normalMap = b.normalMap; m.normalScale = b.normalScale.clone(); m.bumpScale *= .5; }
+    if (b.normalMap) { m.normalMap = b.normalMap; m.normalScale = b.normalScale.clone(); m.bumpScale *= same ? .35 : .5; }
     if (b.aoMap) { m.aoMap = b.aoMap; m.aoMapIntensity = 1; }
     return m;
   },
@@ -4241,7 +4259,7 @@ const Studio = {
   tickHands() {
     if (this.lcd) this.lcd();
     if (!this.hands) return;
-    const t = new Date(), s = t.getSeconds() + t.getMilliseconds() / 1000, m = t.getMinutes() + s / 60, h = (t.getHours() % 12) + m / 60;
+    const t = this.clock || new Date(), s = t.getSeconds() + t.getMilliseconds() / 1000, m = t.getMinutes() + s / 60, h = (t.getHours() % 12) + m / 60; // clock: video time while a turntable records
     const quartz = /quartz/i.test(S.current?.watch?.movement || '') && !/meca/i.test(S.current?.watch?.movement || '');
     const ss = quartz ? Math.floor(s) : s; // quartz ticks, mechanical sweeps
     this.hands.s.rotation.y = -ss / 60 * Math.PI * 2; this.hands.m.rotation.y = -m / 60 * Math.PI * 2; this.hands.h.rotation.y = -h / 12 * Math.PI * 2;
@@ -4281,6 +4299,48 @@ const Studio = {
   },
   exportPNG() { const d = S.current; download(`${d.styleNo}_${this.lastView}.png`, this.snapPNG()); },
   snapPNG() { this.draw(); return this.renderer.domElement.toDataURL('image/png'); },
+  // Turntable: one full turn, 6 s at 30 fps, 1080 × 1080 H.264 MP4 that loops cleanly (Instagram, WhatsApp, a supplier's phone).
+  // Every frame is rendered on its own at 1.5× and scaled down, then encoded with WebCodecs, so the timing is exact however
+  // slow the GPU. The camera orbits (zone colours are worked out in world space, so the model can't turn); the lights turn
+  // with it, so it reads as a piece on a real turntable under fixed studio lights. Backdrop = the one chosen on the stage.
+  async exportTurntable() {
+    const d = S.current; if (!d || this.rec) return;
+    if (!window.VideoEncoder || !window.VideoFrame) return toast('Turntable video needs a current Chrome, Edge or Safari', true);
+    const W = 1080, FPS = 30, N = FPS * 6, SS = 1.5, BR = 10e6, swing = d.category === 'watch'; // a watch is worn: a full turn spends half the clip under the forearm, so it swings 60° round the dial (still a seamless loop)
+    let codec = null; for (const c of ['avc1.640028', 'avc1.4d0028', 'avc1.420028']) { try { if ((await VideoEncoder.isConfigSupported({ codec: c, width: W, height: W, bitrate: BR, framerate: FPS })).supported) { codec = c; break; } } catch { } }
+    if (!codec) return toast('This browser cannot encode H.264 video', true);
+    let MP4; try { MP4 = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm'); } catch (e) { console.warn('[turntable] muxer', e); return toast('Could not load the video writer. Check the connection and try again.', true); }
+    if (!this.ok) this.init(); if (!this.root.children.length) this.build();
+    const rec = this.rec = { stop: false }, ov = document.createElement('div'); ov.className = 'recOv';
+    ov.innerHTML = `<div class="recBox"><b>Recording turntable</b><span class="recPct">0%</span><i><em></em></i><p>${esc(d.styleNo)} · ${swing ? 'swing' : 'full turn'} · 6 s · 1080²</p><button class="btn sm">Cancel</button></div>`;
+    document.body.appendChild(ov); ov.querySelector('button').onclick = () => { rec.stop = true; };
+    const pct = ov.querySelector('.recPct'), bar = ov.querySelector('em');
+    const r = this.renderer, cam = this.camera, ctl = this.controls, prev = { v: this.lastView, p: cam.position.clone(), t: ctl.target.clone(), a: cam.aspect, w: r.domElement.width / r.getPixelRatio(), h: r.domElement.height / r.getPixelRatio(), pr: r.getPixelRatio() };
+    ctl.enabled = false; r.setPixelRatio(1); r.setSize(W * SS, W * SS, false); cam.aspect = 1; cam.updateProjectionMatrix(); this.sizeComposer(); this.view('three', true);
+    const tg = ctl.target.clone(), off = cam.position.clone().sub(tg), rad = Math.hypot(off.x, off.z), a0 = Math.atan2(off.x, off.z), t0 = Date.now();
+    const cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high';
+    const muxer = new MP4.Muxer({ target: new MP4.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: W, frameRate: FPS }, fastStart: 'in-memory' });
+    let err = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { err = e; } });
+    try {
+      enc.configure({ codec, width: W, height: W, bitrate: BR, framerate: FPS });
+      for (let i = 0; i < N && !rec.stop && !err; i++) {
+        // swing: ≈ -10° to +50° round the dial; further and the camera looks down the forearm at its cut end
+        const a = swing ? a0 - .35 + .52 * Math.sin(Math.PI * 2 * i / N) : a0 + Math.PI * 2 * i / N; cam.position.set(tg.x + Math.sin(a) * rad, tg.y + off.y, tg.z + Math.cos(a) * rad); cam.lookAt(tg);
+        this.clock = new Date(t0 + i * 1000 / FPS); this.tickHands(); this.draw();
+        x2.drawImage(r.domElement, 0, 0, W, W);
+        const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(f, { keyFrame: i % FPS === 0 }); f.close();
+        while (enc.encodeQueueSize > 6) await new Promise(res => setTimeout(res, 5));
+        if (i % 3 === 2) { const p = Math.round((i + 1) / N * 100); pct.textContent = p + '%'; bar.style.width = p + '%'; await new Promise(res => requestAnimationFrame(res)); } // let the bar paint
+      }
+      if (!rec.stop && !err) { await enc.flush(); muxer.finalize(); download(`${d.styleNo}_turntable.mp4`, new Blob([muxer.target.buffer], { type: 'video/mp4' })); toast('Turntable saved · ' + d.styleNo + '_turntable.mp4'); }
+    } catch (e) { err = e; }
+    finally {
+      if (enc.state !== 'closed') enc.close();
+      this.clock = null; ctl.enabled = true; r.setPixelRatio(prev.pr); r.setSize(prev.w, prev.h, false); this.sizeComposer(); cam.aspect = prev.a; cam.updateProjectionMatrix();
+      this.view(prev.v, true); cam.position.copy(prev.p); ctl.target.copy(prev.t); ctl.update(); ov.remove(); this.rec = null;
+    }
+    if (err) { console.error('[turntable]', err); toast('Turntable failed: ' + (err.message || err), true); }
+  },
   exportGLB() {
     const d = S.current;
     new GLTFExporter().parse(this.root, buf => download(`${d.styleNo}.glb`, new Blob([buf], { type: 'model/gltf-binary' })), err => toast('GLB export failed: ' + err.message, true), { binary: true });
@@ -4421,7 +4481,8 @@ const Panels = {
         <button class="btn primary block" id="sRenders">Save renders to tech pack</button>
         <button class="btn block send-btn" id="sSend" style="margin-top:8px">Send to supplier →</button>
         <div class="grid2" style="margin-top:8px"><button class="btn" id="sPng">Export PNG</button><button class="btn" id="sGlb">Export GLB</button></div>
-        <p class="hint" style="margin-top:10px">GLB opens in Blender, CLO, Keyshot and most factory 3D viewers. Renders feed the tech pack cover.</p></div>
+        <button class="btn" id="sTurn" style="width:100%;margin-top:8px">Turntable video · MP4</button>
+        <p class="hint" style="margin-top:10px">GLB opens in Blender, CLO, Keyshot and most factory 3D viewers. Renders feed the tech pack cover. Turntable: one full turn (watches swing round the dial), 6 s, 1080 × 1080, loops on Instagram and plays on any phone.</p></div>
       <div class="sec"><h4><em>F</em>Image prompt</h4><button class="btn block" id="sPrompt">Build ChatGPT image prompt</button><p class="hint" style="margin-top:8px">Turns this spec into a photo-real draft prompt. Paste the result back into Capture to build the next blank.</p></div>
       <div class="sec"><h4><em>G</em>Colorways<span class="r"><button class="btn sm" id="cwAdd">+ Save current</button></span></h4>
         <div class="layers">${d.colorways.map(c => `<div class="layer" data-cw="${c.id}"><span style="width:16px;height:16px;border-radius:50%;background:${c.hex};border:1px solid rgba(255,255,255,.2)"></span><span class="nm">${esc(c.name)}</span><span class="mono" style="color:var(--muted)">${esc(c.hex)}</span></div>`).join('')}</div>
@@ -4450,6 +4511,7 @@ const Panels = {
     $$('[data-preset]', L).forEach(b => b.onclick = () => { const [s, i] = b.dataset.preset.split(':'); Object.assign(d.place[s], PLACE_PRESETS[s][i][1]); touch(); Studio.updateDecals(); this.studio(); });
     $('#sPng').onclick = () => Studio.exportPNG();
     $('#sGlb').onclick = () => Studio.exportGLB();
+    $('#sTurn').onclick = () => Studio.exportTurntable();
     $('#cwAdd').onclick = () => { const hex = d.category === 'watch' ? WOODS[d.watch.caseWood].a : d.garment.color; d.colorways.push(row({ name: 'Colorway ' + (d.colorways.length + 1), hex, pantone: '', notes: d.category === 'watch' ? `${WOODS[d.watch.caseWood].label} / ${WOODS[d.watch.strapAccent].label}` : '' })); touch(); this.studio(); };
     $$('[data-cw]', R).forEach(el => el.onclick = () => { const c = d.colorways.find(x => x.id === el.dataset.cw); if (d.category === 'watch') return; d.garment.color = c.hex; touch(); Studio.build(); this.studio(); });
     $$('[data-wpreset]', L).forEach(b => b.onclick = () => { const pre = WATCH_PRESETS[b.dataset.wpreset][1]; if (d.watch.head === 'shock' && !pre.head) d.watch.head = 'built'; Object.assign(d.watch, pre); touch(); Studio.build(); this.studio(); toast(WATCH_PRESETS[b.dataset.wpreset][0] + ' applied'); });

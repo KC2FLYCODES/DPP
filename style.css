@@ -288,6 +288,14 @@ textarea.tp-in{display:block;resize:none;overflow:hidden;field-sizing:content;li
 .cat-pick button svg{width:56px;height:56px}
 .cat-pick button.on{border-color:var(--sand);background:var(--raise)}
 .cat-pick button:hover{border-color:var(--muted)}
+/* turntable recording: covers the app while frames render (the stage canvas is resized underneath) */
+.recOv{position:fixed;inset:0;z-index:70;background:rgba(5,5,4,.78);backdrop-filter:blur(3px);display:grid;place-items:center}
+.recBox{width:min(340px,90vw);background:var(--char);border:1px solid var(--line-2);border-radius:6px;padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
+.recBox b{font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:14px;letter-spacing:.02em}
+.recBox .recPct{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--sand-2)}
+.recBox i{grid-column:1/-1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.recBox em{display:block;height:100%;width:0;background:var(--sand);transition:width .15s linear}
+.recBox p{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 #toasts{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:8px}
 .toast{background:var(--bone);color:var(--ink);padding:10px 14px;border-radius:var(--r);font-weight:600;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .2s ease-out;max-width:360px}
 .toast.err{background:var(--signal);color:#fff}

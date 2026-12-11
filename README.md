@@ -45,7 +45,7 @@ Free-tier headroom: saves are batched (one write per design every few seconds of
 | | |
 |---|---|
 | 01 Library | All designs, status pipeline, search and filters. Duplicate and delete work from the card hover menu. |
-| 02 3D Studio | Silhouette, fit, fabric and colors for garments. For the watch: case, bezel, dial, edition N°, strap woods, movement. Print placement is in inches from HPS. Exports PNG and GLB. Use "Save renders" to send views to the tech pack. |
+| 02 3D Studio | Silhouette, fit, fabric and colors for garments. For the watch: case, bezel, dial, edition N°, strap woods, movement. Print placement is in inches from HPS. Exports PNG and GLB. Use "Save renders" to send views to the tech pack. **Turntable video · MP4** (under **E · Output**) records a 6-second, 1080 × 1080 H.264 loop on the backdrop you picked: one full turn for garments and bags, a swing round the dial for a worn watch. It plays on any phone and loops on Instagram. It needs a current Chrome, Edge or Safari, and the first export loads a small video writer from the web. Colors render true to the swatch: the studio uses neutral tone mapping, so a lit front panel reads at the hex you picked. |
 | 03 Artwork | Layered front/back print art on a 14 × 14 in zone. Supports image, text, DPP mark and shapes. Undo with Ctrl+Z; paste images with Ctrl+V. |
 | 04 Capture | Drop or paste a photo. It cuts the background and pulls the palette. From there: build a 3D blank, crop and lift a graphic onto the artwork, or let Claude draft the spec (needs an API key in Settings). |
 | 06 Suppliers | Supplier database, vetting and the design finder. See *Suppliers* above. |
