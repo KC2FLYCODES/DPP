@@ -49,6 +49,7 @@ Free-tier headroom: saves are batched (one write per design every few seconds of
 | 03 Artwork | Layered front/back print art on a 14 × 14 in zone. Supports image, text, DPP mark and shapes. Undo with Ctrl+Z; paste images with Ctrl+V. |
 | 04 Capture | Drop or paste a photo. It cuts the background and pulls the palette. From there: build a 3D blank, crop and lift a graphic onto the artwork, or let Claude draft the spec (needs an API key in Settings). |
 | 06 Suppliers | Supplier database, vetting and the design finder. See *Suppliers* above. |
+| 07 Drops | Plan a drop: launch date, which designs, units and size split per piece. Shows the buy, sell-out revenue, gross profit, break-even, PO dates and launch readiness, and prints the line sheet. See *Drops* below. |
 | 05 Tech Pack | 6–7 editable pages (the last is Sourcing & suppliers): overview, BOM, graded POM, artwork placement, construction, costing and revision log. Print to PDF or export CSV. The Overview carries a **Style description** written from the 3D spec (silhouette, fabric, construction, double waist, contrast, finish, branding, size run); it rewrites itself as the design changes. The shell-fabric BOM row follows the fabric picked in 3D Studio. Table cells wrap, so long specs print in full. |
 
 ## Bugs
@@ -61,6 +62,8 @@ In 3D Studio, tops get **K · Trend presets**, **N · Collar & ribs**, **R · Ru
 - **Sleeves:** set-in or raglan, left and right colours, their own fabric (e.g. mesh or nylon sleeves on a cotton body), cuff (or tee hem band) colour and fabric, and 1–3 hockey / varsity stripes at the elbow or the cuff.
 - **Body:** rugby hoops on the body or body + sleeves, any width. Fleece gets its own waistband rib colour.
 - Collar, cuffs and waistband follow **Rib / trim** until set; **= Rib / = Body / = Sleeve** buttons hand a colour back to its default.
+- **How a polo / rugby collar is seated (Dec 2026):** the body's own crew neck is reshaped under the collar, the way a factory sews one on. The rib is lowered under the seam, the back neckline is eased up to meet it, the rib's inner layers are cut away, and a twill neck tape runs across the inside of the back. No shards or flaps show through the front opening, at any angle.
+- **Cuffs and hoops:** a cuff or tee hem band follows the sleeve's real hem edge, not a straight cut, and is knit in 1×1 rib by default. Hoops are counted up from the cuff, so a full band always meets it. Where a contrast sleeve or hoops change at a set-in armhole, a sewn seam with a topstitch row runs along it.
 - **Tech pack:** the style description, the Materials spec, the flats, and the POM (CL1–3, PL1–2, QZ1, VI1, RG1, ST1, HP1), BOM and construction rows are all written from these choices. Supplier and unit cost typed into those rows are kept.
 
 ## Suppliers (06)
@@ -68,8 +71,19 @@ An internal supplier database with vetting, lookup and a finder.
 - **Record:** status (Lead → Contacted → Vetting → Sampling → Approved → Preferred, or Paused / Rejected), contact, website + directory listing, location with straight-line miles to Danville, Greensboro and Raleigh, capabilities (types, what they make, techniques, fabrics), MOQ, sample and bulk days, deposit, pricing notes, certificates (with expiry and a *verified at source* tick), an 8-step vetting checklist, red flags, a weighted scorecard, a sample log, and **Used in** (designs linked to it).
 - **Finder:** pick a design and a run size. Suppliers are ranked by fit to that design's tech pack: can they make the piece and do its print / embroidery techniques, fabric, MOQ against the run, distance, status, red flags and verified certificates. Each row says why.
 - **Tethered to the tech pack:** the Overview **Factory** field and the BOM **Supplier** column autocomplete from the database and link to the record (coloured dot = status). The **Sourcing & suppliers** page lists every linked supplier and the warnings to clear before a factory hand-off (not approved, expired certificates, MOQ above the run, red flags, unlinked BOM rows).
-- Seeded with 20 regional leads from the Nov 23 2026 research pass, all at **Lead** and unverified. **Export CSV** is in the left panel.
-- **Team cloud:** suppliers sync through Firestore like designs. One-time step: publish the updated `firestore.rules` (it adds `match /suppliers/{id}`). Until then suppliers save on each device and the studio shows one warning.
+- **Seeded leads**, all at **Lead** and unverified until someone calls:
+  - **Nov 23 2026 pass (20 leads):** regional decorators and a few cut & sew shops.
+  - **Dec 14 2026 pass (14 leads):** cut & sew for the Danville and Raleigh hubs, plus Raleigh-area decorators.
+  - **What the Dec 14 pass found:** nobody in Danville or Raleigh sews apparel for other brands any more (VF, Tultex and Integrated Textile Solutions' South Boston plant have all closed). The nearest real cut & sew is TS Designs in Burlington, then High Point, Winston-Salem and western NC.
+  - **Exceptions:** Stitches & Design II (Danville) and Raleigh Workshop (Raleigh) are long shots worth one call each.
+  - **Export CSV** is in the left panel.
+  - **Deleting a seeded lead** leaves a marker so it doesn't come back on the next load or on another device.
+- **P · Pitch & negotiate** (on each supplier, under Commercials) builds a call script from three things: the supplier's type (maker, decorator, fabric lab), a design's tech pack, and its drop plan.
+  - **The panel:** pick the design, set your margin floor (default 65%) and where you're calling from (default Danville, VA). The panel shows the units (from the drop, else the run size), your **walk-away price** and the date finished goods are due.
+  - **How the walk-away is worked out:** the most landed cost can be at that floor is retail × (1 − floor). Today's landed cost is subtracted from that, and the difference is the room you have. For a maker, that room is added to the tech pack's CMT. For a decorator, the room itself is the most the decoration can cost per piece.
+  - **Call script** opens full screen, with six steps: open, questions, the ask, ranked negotiation levers, answers to the common push-backs, and the close. Beside them sit your numbers, ballpark domestic prices, the red flags and a follow-up email.
+  - **Buttons:** Call (tap-to-dial on a phone), Copy script, Copy email, Email it, and **Log the call**. Log the call stamps a dated line in the notes, ticks *Intro call* and moves a Lead to Contacted.
+- **Team cloud:** suppliers sync through Firestore like designs (rules published).
 
 ## Send to supplier
 **3D Studio → Output → Send to supplier**, or a supplier record → **O · Sent → Send a design**.
@@ -80,6 +94,16 @@ An internal supplier database with vetting, lookup and a finder.
 - **On the record:** each send is logged on the supplier (date, design, channel, link) and in the design's revision log. A supplier at **Lead** moves to **Contacted**.
 - **Preview what the supplier sees** opens the supplier page with the packet before anything is sent (works without the cloud).
 - **One-time step:** publish the updated `firestore.rules` (it adds `match /shares/{t}`). Until then the private link step fails with a permissions error. Files, share sheet and downloads work either way.
+
+## Drops (07)
+A drop is the plan for one launch: its name and title (e.g. *Drop 001 · Teranga*), launch date and time, status (Planning → Locked → Live → Sold out → Archived), a short story for the line sheet cover, and the designs in it.
+- **Add pieces** from the left. Each piece gets 150 units to start; a watch uses its edition cap (changing it here changes the tech pack's edition cap, and the reverse).
+- **Size split:** units spread across the design's graded sizes by a default curve that leans L / XL (DPP cuts boxy and oversized): tops XS 4 · S 12 · M 26 · L 30 · XL 19 · 2XL 9 %. Type into any size to set your own split; the units follow, and a new total rescales your split. **Reset to the curve** undoes it. Replace the curve with DPP's own sell-through once the first drop has sold (`SIZE_CURVES` in script.js).
+- **Numbers come from the tech packs:** landed cost is the Costing page (BOM + CMT, duty, freight, overhead) and retail is the design's retail price (editable here too). The board shows **the buy** (units × landed), **sell-out revenue** (units × retail), **gross profit**, margin and **break-even** (the share of units that must sell at full retail to cover the buy). Pieces without a cost or a price are flagged; profit, margin and break-even then count only the pieces that have both.
+- **PO by:** launch date minus the factory's bulk days (from its record in 06 Suppliers, linked through the tech pack's Factory field) minus 14 days for freight, QC and product photos. Late POs turn red.
+- **Ready:** six checks per piece: approved, factory set, costed, priced, tech pack renders saved, no open notes.
+- **Output:** **Line sheet** (cover, then three pieces a page: render, style no, spec, composition, colourways, sizes, units, retail) and **Internal sheet** (adds landed cost, margin, the buy, the size split, factory and PO date per piece, and a last page with PO quantities and what's blocking launch). Preview on screen, then **Print / Save PDF** (letter landscape; the page size is set for you). **PO quantities · CSV** has one row per size per piece for the factory order.
+- **Team cloud:** drops sync through Firestore like suppliers (`match /drops/{id}`, published Dec 14 2026).
 
 ## What you can design
 - **Tops:** tee, long sleeve, crewneck, hoodie
@@ -120,6 +144,16 @@ Fabrics per category. Tops: jersey, heavyweight jersey, fleece, waffle, piqué, 
 - **Heavy distressing:** adds rips. On woven fabrics the white weft threads stay across the hole. On pants the rips sit at the knees and thighs.
 
 ## 3D models
+**Watch realism (Dec 2026).**
+- **Contact shade:** every piece, watches included, renders through the ambient-occlusion pass. It seats the case on the wrist, darkens the gaps between links and under the lugs, and grounds the hands and markers on the dial. The sapphire is left out of the AO pass and has a faint anti-reflective coating bloom.
+- **Skin:**
+  - light scatters under the surface: red bleeds past the shadow edge, so the arm doesn't look like painted plastic;
+  - a real skin micro-relief texture, with skin lines and pores;
+  - the inner forearm is paler, and the back of the wrist and hand is slightly darker and warmer;
+  - the rim light is neutral (watches only).
+- **Wood bracelet:** built H-link. The maple side pieces sit half a link off the walnut centres, pinned through both, with flush steel pin ends. The pillowed link shape and the maple / walnut pairing are unchanged.
+- **Steel bracelets:** brushed tops with stretched highlights and mirror-polished edge chamfers. The Oyster-style row is a narrow centre link between two wide outer links.
+
 The garment models live in `assets/models/` and are free Sketchfab models under CC BY 4.0. See [CREDITS.md](CREDITS.md); keep that file with the models.
 To use your own (CLO, Marvelous, marketplace), go to 3D Studio → Piece → **Upload GLB**, or replace the file in `assets/models/` with one of the same name.
 

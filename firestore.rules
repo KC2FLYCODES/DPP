@@ -20,6 +20,7 @@ service cloud.firestore {
     match /assets/{id} { allow read, write: if member(); match /c/{part} { allow read, write: if member(); } }
     match /comments/{id} { allow read, write: if member(); }
     match /suppliers/{id} { allow read, write: if member(); }
+    match /drops/{id} { allow read, write: if member(); }
 
     // Supplier packets (Send to supplier). The token in the link is the only key: anyone holding it can READ that one
     // packet while it is live (not revoked, not expired) and add one view. Nobody outside the team can list packets,

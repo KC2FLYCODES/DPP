@@ -111,6 +111,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .btn[disabled]{opacity:.4;pointer-events:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.grid2>.fld+.fld,.grid3>.fld+.fld,.dp-sizes>.fld+.fld{margin-top:0} /* side-by-side fields line up; the grid gap spaces the rows */
 /* Sections: every paintable zone of a top in one strip (same bindings as the detailed controls further down) */
 .zsecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .zsec{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;cursor:pointer}
@@ -460,6 +461,185 @@ kbd{font:500 10px var(--f-mono);padding:1px 5px;border:1px solid var(--line-2);b
 #supRight details summary,#supLeft details summary{cursor:pointer}
 @media (max-width:1100px){.sup-row{grid-template-columns:1fr 1fr;padding:12px 18px}.sup-row .kp{justify-content:flex-start}}
 
+/* ---------- 07 drops: the plan for a drop, and its line sheet */
+.drop-list{display:flex;flex-direction:column;gap:2px}
+.drop-item{display:flex;flex-direction:column;gap:3px;text-align:left;padding:9px 10px;border:1px solid transparent;border-radius:var(--r)}
+.drop-item:hover{background:var(--raise)}
+.drop-item.on{border-color:var(--sand);background:var(--raise)}
+.drop-item b{font-size:13px;font-weight:700}
+.drop-item b span{font-weight:400;color:var(--bone-2)}
+.drop-item .cap{font-size:9.5px;letter-spacing:.1em}
+.drop-found{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.drop-found .cap{width:100%}
+.drop-empty .drop-found{justify-content:center;margin-top:22px}
+#dropPool .layer{width:100%;text-align:left}
+.drop-empty{margin-top:10vh!important}
+#dropPool .layer .add{margin-left:auto;color:var(--sand);font:400 14px var(--f-mono);padding-left:4px}
+#dropPool .layer .chip{font-size:8.5px;padding:1px 4px}
+.hint.warn{color:#d98c4a}
+.drop-main{overflow:auto;padding-bottom:48px;display:block;container:dropmain/inline-size}
+.drop-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:26px 28px 20px;border-bottom:1px solid var(--line)}
+.drop-head .t{flex:1;min-width:240px}
+.drop-head h2{font-size:42px;line-height:.92;text-transform:uppercase;letter-spacing:-.005em;margin-top:10px;overflow-wrap:anywhere}
+.drop-head .when{margin-top:12px;color:var(--bone-2);font-size:12.5px}
+.drop-head .when b{color:var(--sand);font-weight:600}
+.drop-head .acts{display:flex;gap:8px}
+.drop-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.drop-kpis>div{padding:14px 16px 13px;border-right:1px solid var(--line);min-width:0}
+.drop-kpis>div:last-child{border-right:0}
+.drop-kpis b{display:block;font:400 23px/1.1 var(--f-display);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop-kpis small{display:block;color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35}
+.drop-kpis .bad b{color:var(--signal)}
+.drop-warn{display:flex;flex-direction:column;gap:4px;padding:10px 28px;border-bottom:1px solid var(--line);color:#d98c4a;font-size:12px}
+.drop-tbl{min-width:740px}
+.drop-cols,.drop-row{display:grid;grid-template-columns:52px minmax(150px,1.8fr) 64px 118px 96px 86px 64px;gap:0 14px;align-items:center;padding:0 28px}
+.drop-cols{padding-top:14px;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:9px}
+.drop-cols .n{text-align:right}
+.drop-row{width:100%;text-align:left;padding-top:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.drop-row:hover{background:var(--char)}
+.drop-row.on{background:var(--raise);box-shadow:inset 2px 0 0 var(--sand)}
+.drop-row .im{width:52px;height:52px;border-radius:2px;background:var(--char);overflow:hidden;display:grid;place-items:center}
+.drop-row .im img{width:100%;height:100%;object-fit:cover}
+.drop-row .im svg{width:46px;height:46px}
+.drop-row .nm{min-width:0}
+.drop-row .nm b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drop-row .nm>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font:400 10.5px var(--f-mono);margin-top:4px}
+.drop-row .nm .pill{font-style:normal;font-size:8.5px;padding:1px 6px}
+.drop-row .n{font:500 12px var(--f-mono);text-align:right;white-space:nowrap}
+.drop-row .n em{font-style:normal;color:var(--muted)}
+.drop-row .n small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:3px}
+.drop-row .n small.lo{color:var(--signal)}
+.drop-row .po.late,.drop-row .po.late small{color:var(--signal)}
+.drop-row .po.soon{color:var(--sand)}
+.ready{display:inline-flex;gap:3px}
+.ready i{width:7px;height:7px;border-radius:50%;background:var(--line-2)}
+.ready i.ok{background:var(--ok)}
+.drop-row .split{grid-column:2/-1;display:flex;gap:2px;margin-top:10px}
+.drop-row .split i{flex:0 1 0;min-width:44px;display:flex;align-items:baseline;gap:6px;padding:4px 7px;background:var(--panel);border-top:2px solid var(--line-2);font:normal 10.5px var(--f-mono);color:var(--bone);white-space:nowrap;overflow:hidden}
+.drop-row .split i b{font-weight:400;font-size:9px;letter-spacing:.08em;color:var(--muted)}
+.drop-row.on .split i{border-top-color:var(--sand)}
+.drop-row .split.ed i{min-width:0}
+.dp-name b{display:block;font-size:14.5px;font-weight:700;margin-bottom:3px}
+.dp-sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
+.dp-fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);margin-top:14px}
+.dp-fig span{padding:8px 10px;border-right:1px solid var(--line);font:400 9.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dp-fig span:last-child{border-right:0}
+.dp-fig b{display:block;font-size:13.5px;color:var(--bone);letter-spacing:0;margin-top:4px;font-weight:600}
+.dp-lead b{color:var(--bone);font-weight:600}
+.dp-checks{margin-top:12px;display:grid;gap:6px;font-size:12px;color:var(--bone-2)}
+.dp-checks div{display:flex;align-items:center;gap:8px}
+.dp-checks i{width:7px;height:7px;border-radius:50%;background:var(--signal);flex:none}
+.dp-checks .ok{color:var(--muted)}
+.dp-checks .ok i{background:var(--ok)}
+@container dropmain (max-width:860px){.drop-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.drop-kpis>div:nth-child(3){border-right:0}.drop-kpis>div:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@container dropmain (max-width:480px){.drop-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.drop-kpis>div:nth-child(n){border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.drop-kpis>div:nth-child(2n){border-right:0}.drop-kpis>div:nth-last-child(-n+2){border-bottom:0}}
+@container dropmain (max-width:760px){.drop-tbl{min-width:620px}.drop-cols,.drop-row{grid-template-columns:40px minmax(110px,1fr) 54px 106px 90px 78px 58px;gap:0 10px;padding-left:18px;padding-right:18px}.drop-row .im{width:40px;height:40px}.drop-row .im svg{width:36px;height:36px}.drop-row .n small{font-size:9.5px}.drop-head,.drop-warn{padding-left:18px;padding-right:18px}}
+@media (max-width:900px){.drop-head h2{font-size:32px}.drop-head,.drop-warn{padding-left:18px;padding-right:18px}.drop-cols,.drop-row{padding-left:18px;padding-right:18px}}
+
+/* line sheet preview (on screen) */
+#lsView{position:fixed;inset:0;z-index:40;background:rgba(10,11,21,.97);display:none;flex-direction:column}
+#lsView.on{display:flex}
+.ls-bar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--char)}
+.ls-bar b{font:400 14px var(--f-display);text-transform:uppercase;letter-spacing:.02em}
+.ls-bar .sp{flex:1}
+.ls-bar .seg button{padding:6px 12px}
+.ls-scroll{flex:1;overflow:auto;padding:28px 20px}
+.ls-wait{text-align:center;margin-top:30vh}
+.ls-page{width:1056px;height:816px;margin:0 auto 26px;background:#fff;color:#14172B;position:relative;display:flex;flex-direction:column;padding:34px 40px 26px;box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.ls-cover{background:#14172B;color:#EEF1F9;padding:46px 54px 40px}
+.ls-tp{display:flex;justify-content:space-between;align-items:flex-start}
+.ls-tp [data-mark]{width:78px;color:#EEF1F9}
+.ls-tp span{font:400 10px/1.7 var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#8a90a6;text-align:right}
+.ls-mid{margin-top:auto}
+.ls-mid .eb{display:block;font:500 12px var(--f-mono);letter-spacing:.26em;text-transform:uppercase;color:#B98A4A}
+.ls-cover h1{font-size:132px;line-height:.86;text-transform:uppercase;letter-spacing:-.012em;margin-top:16px;max-width:100%;overflow-wrap:anywhere}
+.ls-cover .ls-note{max-width:62ch;color:#b8bed0;font-size:14px;line-height:1.6;margin-top:24px;white-space:pre-line}
+.ls-facts{display:flex;gap:56px;margin-top:40px;padding-top:20px;border-top:1px solid rgba(238,241,249,.18)}
+.ls-facts label{display:block;font:400 9.5px var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:#8a90a6;margin-bottom:8px}
+.ls-facts b{font:400 22px var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+.ls-facts span{display:block;font:400 11px var(--f-mono);color:#b8bed0;margin-top:4px}
+.ls-hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:2px solid #14172B;margin-bottom:22px}
+.ls-hd .l{display:flex;align-items:center;gap:14px}
+.ls-hd [data-mark]{width:40px;color:#14172B}
+.ls-hd b{font:400 15px var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+.ls-hd>span{font:400 9.5px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:#5b6078}
+.ls-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+.ls-item{min-width:0}
+.ls-item .im{aspect-ratio:4/5;background:#EEF1F9;display:grid;place-items:center;overflow:hidden;position:relative}
+.ls-item .im.dark{background:#121527}
+.ls-item .im img{width:100%;height:100%;object-fit:cover}
+.ls-item .im svg{width:80%;height:80%}
+.ls-item .im .no{position:absolute;left:10px;top:9px;font:500 8.5px var(--f-mono);letter-spacing:.14em;color:#8a90a6}
+.ls-item .im.dark .no{color:#b8bed0}
+.ls-item .r1{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px}
+.ls-item h3{font-size:19px;line-height:1.02;text-transform:uppercase;letter-spacing:.005em;overflow-wrap:anywhere}
+.ls-item .px{font:600 17px var(--f-mono);white-space:nowrap}
+.ls-item .sp{font-size:11.5px;margin-top:7px;line-height:1.4}
+.ls-item .cm{font-size:10.5px;color:#5b6078;margin-top:2px;line-height:1.4}
+.ls-item .cw{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:10.5px}
+.ls-item .cw i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(20,23,43,.25)}
+.ls-item .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:11px;padding-top:9px;border-top:1px solid #dfe3ee;font-size:10.5px}
+.ls-item .kv label{font:400 8.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#8a90a6;align-self:center}
+.ls-item .int{margin-top:10px;padding:8px 10px;background:#f3f5fa;border-left:2px solid #B98A4A;font:400 9.5px/1.6 var(--f-mono);color:#3a3f58}
+.ls-item .int .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.ls-item .int .g span{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#8a90a6}
+.ls-item .int .g b{display:block;font-size:11px;letter-spacing:0;color:#14172B;font-weight:600}
+.ls-ft{margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;font:400 9px var(--f-mono);letter-spacing:.12em;color:#8a90a6;text-transform:uppercase;border-top:1px solid #dfe3ee}
+.ls-kpi{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid #14172B}
+.ls-kpi div{padding:10px 12px;border-right:1px solid #dfe3ee}
+.ls-kpi div:last-child{border-right:0;background:#14172B;color:#fff}
+.ls-kpi label{display:block;font:400 8.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#8a90a6;margin-bottom:4px}
+.ls-kpi b{font:600 17px var(--f-mono)}
+.ls-sum h3{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;margin:20px 0 9px;display:flex;align-items:center;gap:10px}
+.ls-sum h3 em{font:400 9.5px var(--f-mono);font-style:normal;color:#8a90a6;letter-spacing:.08em;text-transform:none}
+.ls-sum .tp-tbl td{padding:6px;font-size:10.5px;vertical-align:middle}
+.ls-sum .tp-tbl td.mono{font-size:9.5px}
+.ls-sum .tp-desc p:first-child{font-weight:400}
+.ls-item .im .no{background:rgba(255,255,255,.86);color:#14172B!important;padding:2px 5px;border-radius:2px}
+.ls-small{font:400 9.5px/1.5 var(--f-mono);color:#8a90a6;margin-top:10px}
+/* Suppliers · P Pitch & negotiate: the full-screen call script */
+#pitchView{position:fixed;inset:0;z-index:40;background:var(--ink);display:none;flex-direction:column}
+#pitchView.on{display:flex}
+.pv-bar{gap:8px}
+.pv-bar>b{white-space:nowrap}
+.pv-bar .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pv-bar a.btn{text-decoration:none;color:var(--bone)}
+.pv-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+.pv-main{overflow:auto;padding:30px 40px 80px}
+.pv-main>*{max-width:760px}
+.pv-step{padding:0 0 26px;margin-bottom:26px;border-bottom:1px solid var(--line)}
+.pv-step:last-child{border-bottom:0}
+.pv-step h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font:400 22px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.005em;margin-bottom:14px}
+.pv-step h3 em{font:500 11px var(--f-mono);font-style:normal;color:var(--sand);letter-spacing:.1em}
+.pv-step h3 span{font:400 11px var(--f-mono);text-transform:none;letter-spacing:.04em;color:var(--muted)}
+.pv-step .say{font-size:16.5px;line-height:1.55;color:var(--bone);margin:0 0 10px}
+.pv-step .act{font-size:13px;color:var(--bone-2);margin-top:4px;padding-left:12px;border-left:2px solid var(--sand)}
+.pv-step .why{display:block;font-size:12px;line-height:1.45;color:var(--muted);margin-top:3px}
+.pv-step ol{margin:0;padding-left:22px;display:grid;gap:12px}
+.pv-step li::marker{font:500 11px var(--f-mono);color:var(--sand)}
+.pv-step li .say{display:block;font-size:15px;margin:0}
+.pv-lv{padding:12px 14px;background:var(--char);border-left:2px solid var(--line-2);margin-bottom:8px}
+.pv-lv b{display:block;font:500 10px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--sand);margin-bottom:6px}
+.pv-lv .say{font-size:15px;margin:0}
+.pv-side{overflow:auto;border-left:1px solid var(--line);background:var(--char);padding:24px 22px 60px}
+.pv-side h5{font:500 10px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+.pv-side h5:first-child{margin-top:0}
+.pv-side .why{font-size:12px;line-height:1.45;color:var(--muted);margin-top:8px}
+.pv-facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.pv-facts div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 10px;background:var(--panel);font-size:12.5px}
+.pv-facts span{font:400 10px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.pv-facts b{font-weight:600;color:var(--bone);overflow-wrap:anywhere}
+.pv-list{margin:0;padding-left:16px;display:grid;gap:5px;font-size:12.5px;color:var(--bone-2)}
+.pv-mail{white-space:pre-wrap;font:400 11.5px/1.55 var(--f-mono);color:var(--bone-2);background:var(--panel);border:1px solid var(--line);padding:12px;margin:0}
+@media (max-width:900px){.pv-body{grid-template-columns:1fr;overflow:auto}.pv-main,.pv-side{overflow:visible}.pv-main{padding:22px 18px 30px}.pv-side{border-left:0;border-top:1px solid var(--line)}.pv-bar{overflow-x:auto}.pv-bar .cap{display:none}}
+@media print{
+  body.ls-print main,body.ls-print .top,body.ls-print .ls-bar,body.ls-print #toasts,body.ls-print #modal{display:none!important}
+  body.ls-print #lsView{position:static;display:block!important;background:#fff}
+  body.ls-print .ls-scroll{overflow:visible;padding:0}
+  body.ls-print .ls-page{box-shadow:none;margin:0;width:11in;height:8.5in;page-break-after:always;break-after:page}
+  body.ls-print .ls-page:last-child{page-break-after:auto;break-after:auto}
+}
+
 </style>
 <script>window.__errs = []; addEventListener("error", e => __errs.push(e.message)); addEventListener("unhandledrejection", e => __errs.push(String(e.reason && e.reason.stack || e.reason)));</script>
 <script type="importmap">
@@ -495,6 +675,7 @@ kbd{font:500 10px var(--f-mono);padding:1px 5px;border:1px solid var(--line-2);b
     <button data-view="capture"><span>04</span>Capture</button>
     <button data-view="techpack"><span>05</span>Tech Pack</button>
     <button data-view="suppliers"><span>06</span>Suppliers</button>
+    <button data-view="drops"><span>07</span>Drops</button>
   </nav>
   <div class="ctx" id="ctx"></div>
   <button class="iconbtn" id="btnSettings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
@@ -596,7 +777,16 @@ kbd{font:500 10px var(--f-mono);padding:1px 5px;border:1px solid var(--line-2);b
     <div class="center sup-main" id="supMain"></div>
     <aside class="side right" id="supRight"></aside>
   </section>
+
+  <!-- 07 DROPS -->
+  <section class="view" id="view-drops">
+    <aside class="side" id="dropLeft"></aside>
+    <div class="center drop-main" id="dropMain"></div>
+    <aside class="side right" id="dropRight"></aside>
+  </section>
 </main>
+
+<div id="lsView" aria-label="Line sheet preview"></div>
 
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toasts" aria-live="polite"></div>
@@ -823,7 +1013,7 @@ function topSpec(d) {
     btn: g.btnColor || (collar === 'rugby' ? '#EEF1F9' : shade(collar === 'rugby' ? collarCol : g.color, lum(g.color) > .5 ? -.25 : .25)),
     zip: ZIPS[g.zipFinish] ? g.zipFinish : 'nickel',
     raglan: g.sleeveStyle === 'raglan', sleeveFab: FABRICS[g.sleeveFab] ? g.sleeveFab : g.fabric,
-    cuffCol: g.cuffColor || (long ? trim : ''), cuffFab: TRIM_FABS[g.cuffFab] ? g.cuffFab : long ? 'rib1' : 'self',
+    cuffCol: g.cuffColor || (long ? trim : ''), cuffFab: TRIM_FABS[g.cuffFab] ? g.cuffFab : long || g.cuffColor ? 'rib1' : 'self', // a tee's contrast sleeve band is a ringer band: 1×1 rib
     hemCol: g.hemColor || trim, hoodCol: collar === 'hood' ? g.hoodColor || g.color : '',
     stripes: clamp(Math.round(num(g.slvStripes)), 0, 3), stripeCol: g.slvStripeCol || '#B98A4A', stripePos: g.slvStripePos === 'cuff' ? 'cuff' : 'elbow',
     hoops: g.hoops === 'body' || g.hoops === 'all' ? g.hoops : '', hoopCol: g.hoopCol || '#14172B', hoopW: clamp(num(g.hoopW) || 3, 1, 8),
@@ -1143,8 +1333,8 @@ const DB = {
   db: null,
   open() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open('dpp-studio', 3);
-      r.onupgradeneeded = () => { const d = r.result, has = n => d.objectStoreNames.contains(n); ['designs', 'assets', 'comments', 'suppliers'].forEach(n => { if (!has(n)) d.createObjectStore(n, { keyPath: 'id' }); }); };
+      const r = indexedDB.open('dpp-studio', 4);
+      r.onupgradeneeded = () => { const d = r.result, has = n => d.objectStoreNames.contains(n); ['designs', 'assets', 'comments', 'suppliers', 'drops'].forEach(n => { if (!has(n)) d.createObjectStore(n, { keyPath: 'id' }); }); };
       // An older tab holding the previous version blocks the upgrade: say so instead of hanging silently.
       r.onblocked = () => toast('Close other DPP Studio tabs to finish updating, then this page continues on its own', true);
       // …and this tab steps aside when a newer version needs the database.
@@ -1238,8 +1428,9 @@ async function openDesign(id, view = 'studio') {
   Notes.open = null; Notes.setMode(false); Cloud.banner(null);
   Art.reset(); renderCtx(); go(view); Presence.beat();
 }
+const FREE_VIEWS = ['library', 'capture', 'suppliers', 'drops']; // tabs that work with no design open
 function go(view) {
-  if (view !== 'library' && view !== 'capture' && view !== 'suppliers' && !S.current) view = 'library';
+  if (!FREE_VIEWS.includes(view) && !S.current) view = 'library';
   S.view = view;
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
@@ -1249,6 +1440,7 @@ function go(view) {
   if (view === 'capture') Capture.show();
   if (view === 'techpack') TechPack.render();
   if (view === 'suppliers') Sup.render();
+  if (view === 'drops') Drops.render();
 }
 
 /* =========================================================================
@@ -1507,7 +1699,7 @@ const Library = {
   },
   async dup(id) {
     const src = S.designs.find(d => d.id === id); const d = structuredClone(src);
-    d.id = uid('d_'); d.name = src.name + ' (copy)'; d.created = d.updated = Date.now(); d.status = 'Concept';
+    d.id = uid('d_'); d.name = src.name + ' (copy)'; d.created = d.updated = Date.now(); d.status = 'Concept'; d.drop = ''; // a copy isn't in the source's drop plan
     d.styleNo = `DPP-${CATS[d.category].code}-${String(S.designs.filter(x => x.category === d.category).length + 1).padStart(3, '0')}`;
     d.revisions = [row({ date: today(), author: Settings.get().designer, note: 'Duplicated from ' + src.styleNo })];
     S.designs.push(d); await DB.put('designs', d); this.render(); toast('Duplicated ' + src.styleNo);
@@ -1591,6 +1783,16 @@ const TEX = {
     const c = this.canvas(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const v = Math.random() < .5 ? 255 : 0, y = Math.random() * h, x0 = Math.random() * w, l = 40 + Math.random() * 200, t = .6 + Math.random(); x.fillStyle = `rgba(${v},${v},${v},${.05 + Math.random() * .16})`; x.fillRect(x0, y, l, t); x.fillRect(x0 - w, y, l, t); } });
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rot ? 2 : 6, rot ? 2 : 6); if (rot) { t.center.set(.5, .5); t.rotation = Math.PI / 2; } t.anisotropy = 8; return (this._c[k] = t); },
   // leather hide: soft tonal blotches that multiply the dye colour
+  // skin micro-relief (bump): the fine criss-cross of skin lines in two families, pores, and a soft noise. Drawn wrapped,
+  // so the tile repeats without a seam. (A leather grain stretched along the arm read as streaks.)
+  skin() { if (this._c.skin) return this._c.skin;
+    const c = this.canvas(512, 512, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h);
+      const wrap = f => [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]].forEach(([ox, oy]) => f(ox, oy));
+      [.62, -.55].forEach(a0 => { for (let i = 0; i < 1100; i++) { const px = Math.random() * w, py = Math.random() * h, l = 5 + Math.random() * 20, an = a0 + (Math.random() - .5) * .45, o = .05 + Math.random() * .12, lw = .6 + Math.random() * .7;
+        wrap((ox, oy) => { x.strokeStyle = `rgba(0,0,0,${o})`; x.lineWidth = lw; x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(an) * l, py + oy + Math.sin(an) * l); x.stroke(); }); } });
+      for (let i = 0; i < 4200; i++) { const px = Math.random() * w, py = Math.random() * h, r = .5 + Math.random() * 1.1, o = .1 + Math.random() * .22; wrap((ox, oy) => { x.fillStyle = `rgba(0,0,0,${o})`; x.beginPath(); x.arc(px + ox, py + oy, r, 0, 7); x.fill(); }); }
+      const im = x.getImageData(0, 0, w, h), p = im.data; for (let i = 0; i < p.length; i += 4) { const v = (Math.random() - .5) * 10; p[i] += v; p[i + 1] += v; p[i + 2] += v; } x.putImageData(im, 0, 0); });
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return (this._c.skin = t); },
   mottle() { if (this._c.mottle) return this._c.mottle;
     const c = this.canvas(512, 512, (x, w, h) => { x.fillStyle = '#f2f2f2'; x.fillRect(0, 0, w, h); for (let i = 0; i < 280; i++) { const px = Math.random() * w, py = Math.random() * h, r = 16 + Math.random() * 70, gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, Math.random() < .6 ? 'rgba(165,165,165,.24)' : 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(200,200,200,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); } });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (this._c.mottle = t); },
@@ -1879,6 +2081,29 @@ function watchMat(key, species, bz) {
   if (m.kind === 'ceramic') return new THREE.MeshPhysicalMaterial({ color: m.c, metalness: 0, roughness: m.r, clearcoat: 1, clearcoatRoughness: .06 });
   if (m.kind === 'carbon') return new THREE.MeshPhysicalMaterial({ map: TEX.carbon(), roughness: .4, metalness: .15, clearcoat: 1, clearcoatRoughness: .08 });
   return new THREE.MeshPhysicalMaterial({ color: m.c, metalness: 1, roughness: m.r, clearcoat: m.r < .2 ? .3 : 0, ...(m.r >= .3 ? { bumpMap: TEX.brushed(), bumpScale: .12, anisotropy: .5 } : {}) }); // brushed grades carry real brush lines
+}
+// Skin scatters light under its surface: past the shadow edge it comes back out, red first (blood absorbs green and blue),
+// so a lit arm has a warm soft terminator instead of the hard grey line of painted plastic. Per-channel wrapped diffuse,
+// the standard real-time stand-in for subsurface scattering, patched into three's physical direct-light term.
+function skinScatter(m) {
+  const tail = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+  if (!THREE.ShaderChunk.lights_physical_pars_fragment.includes(tail)) return m; // a three update changed the chunk: plain Lambert still renders
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(tail,
+    '{ float nl = dot( geometryNormal, directLight.direction ); vec3 wr = vec3( .6, .26, .17 ); vec3 sc = clamp( ( vec3( nl ) + wr ) / ( 1. + wr ), 0., 1. ); sc *= sc * ( 3. - 2. * sc ) * .35 + .65;\n' +
+    '  reflectedLight.directDiffuse += directLight.color * sc * BRDF_Lambert( material.diffuseColor ); }')); };
+  m.customProgramCacheKey = () => 'skinScatter1'; return m;
+}
+// Machined parts are brushed on the flats and polished on the chamfers. On box-built links the flats are where the
+// object-space normal is close to an axis; on the rounded edges it isn't: there the roughness drops to a mirror polish
+// and the brush lines fade, so every edge carries a thin bright line, as on a real bracelet. (Crowned tops tilt up to
+// ~0.22 off axis: still a flat.)
+function bevelPolish(m, rough = .07) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvObjN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ vec3 an = abs( normalize( vObjN ) ); float ax = max( max( an.x, an.y ), an.z ); roughnessFactor = mix( roughnessFactor, ' + rough.toFixed(3) + ', 1. - smoothstep( .86, .95, ax ) ); }');
+  };
+  m.customProgramCacheKey = () => 'bevelPolish' + rough; return m;
 }
 // polished twin of a brushed metal: same alloy, no brush lines
 const polishOf = (m, r) => { const p = m.clone(); p.roughness = r; p.bumpMap = null; p.anisotropy = 0; return p; };
@@ -2248,6 +2473,9 @@ const Studio = {
       const cp = this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
       cp.addPass(new RenderPass(sc, cam)); const ao = this.gtao = new GTAOPass(sc, cam, 4, 4); ao.blendIntensity = .9;
       ao.updateGtaoMaterial({ radius: .22, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 16, distanceFallOff: 1, screenSpaceRadius: false }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+      // glass (userData.noAO) stays out of the AO depth/normal pass: the dial under a sapphire must shade against the hands
+      // and markers, not read as one flat surface at the crystal's height
+      const ov = ao.overrideVisibility.bind(ao); ao.overrideVisibility = () => { ov(); sc.traverse(o => { if (o.userData.noAO || o.material?.transmission > 0) o.visible = false; }); };
       cp.addPass(ao); cp.addPass(new OutputPass());
     } catch (e) { console.warn('AO pass unavailable', e); this.composer = null; }
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
@@ -2269,9 +2497,10 @@ const Studio = {
   },
   resize() { const h = $('#stage'); const w = h.clientWidth, ht = h.clientHeight; if (!w || !ht) return; this.renderer.setSize(w, ht, false); this.sizeComposer(); this.camera.aspect = w / ht; this.camera.updateProjectionMatrix(); },
   sizeComposer() { const r = this.renderer, c = this.composer; if (!c) return; const pr = r.getPixelRatio(); c.setPixelRatio(pr); c.setSize(r.domElement.width / pr, r.domElement.height / pr); },
-  // one frame: soft goods go through the AO composer, watches (transmission glass, mirror metal) render direct
+  // one frame, through the AO composer (direct only if the pass couldn't start). Lights turn with the camera for soft goods;
+  // a watch keeps its fixed softbox rig so the metal's reflections stay put as you orbit
   draw() {
-    const cp = this.camera.position, tg = this.controls.target; this.lights.rotation.y = this.aoOn || this.rec ? Math.atan2(cp.x - tg.x, cp.z - tg.z) : 0; // a turntable keeps every piece lit from the camera side, watches too
+    const cp = this.camera.position, tg = this.controls.target; this.lights.rotation.y = (this.aoOn && !this.isWatch) || this.rec ? Math.atan2(cp.x - tg.x, cp.z - tg.z) : 0; // a turntable keeps every piece lit from the camera side, watches too
     if (!(this.composer && this.aoOn)) return this.renderer.render(this.scene, this.camera);
     const sc = this.scene, bg = sc.background; sc.background = this.preTone(bg); this.composer.render(); sc.background = bg;
   },
@@ -2301,7 +2530,9 @@ const Studio = {
     if (!d.garment.tagInit) { d.garment.tagInit = 1; if (!isTop(d.category) && !isBottom(d.category)) d.garment.hangTag = '1'; } // pieces from before every category carried a tag
     this.clear(); this.tagAnchor = null; this.zonePick = null; // a bag builder sets this to a ring its swing tag loops through
     const isW = d.category === 'watch'; this.scene.environment = isW ? this.envStudio : this.envRoom; this.scene.environmentIntensity = isW ? 1 : .42; // softbox reflections for metal
-    this.aoOn = !isW; { const L = this.rig; L.key.intensity = isW ? 1.7 : 2.25; L.rim.intensity = isW ? 1.2 : 1.5; L.fill.intensity = isW ? .55 : .3; L.side.intensity = isW ? 0 : .45; } // soft goods: more key-to-fill contrast so folds model
+    // AO for every piece: on a watch it is the contact shade that seats the case on the wrist, darkens the gaps between links
+    // and under the lugs, and grounds hands and markers on the dial (sampled at watch scale: 1 unit = 20 mm)
+    this.aoOn = true; this.isWatch = isW; this.gtao?.updateGtaoMaterial({ radius: isW ? .14 : .22, thickness: isW ? .6 : 1.2 }); { const L = this.rig; L.rim.color.set(isW ? 0xeef0f4 : 0xe2c792); /* a neutral rim on watches: the gold one edged the skin orange */ L.key.intensity = isW ? 1.7 : 2.25; L.rim.intensity = isW ? 1.2 : 1.5; L.fill.intensity = isW ? .55 : .3; L.side.intensity = isW ? 0 : .45; } // soft goods: more key-to-fill contrast so folds model
     if (isW) this.buildWatch(d); else this.buildGarment(d);
     if (!isTop(d.category) && !isBottom(d.category)) this.addAccTags(d);
     this.root.updateMatrixWorld(true);
@@ -2439,7 +2670,27 @@ const Studio = {
     if (L && !['crew', 'vinsert'].includes(T.collar)) this.surfGrids(S);
     const band = ['crew', 'henley', 'vinsert'].includes(T.collar); // collars built in geometry cover the neck edge; a painted band would show inside
     const AX = { 1: this.sleeveAxis(S, 1), [-1]: this.sleeveAxis(S, -1) };
+    // Cuffs, sleeve stripes and hoops are measured from the sleeve's own hem, not from a plane square to the fitted axis:
+    // a sleeve opening is rarely square to that axis, so a band cut square ran deeper on one side than the other. Per
+    // bearing round the axis, the hem is the farthest sleeve point along it; `hemT` shifts every point so the hem sits at len.
+    const NB = 32, HEM = {};
+    [1, -1].forEach(s => { const a = AX[s]; if (!a) return;
+      const up = Math.abs(a.u.y) < .9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), e1 = new THREE.Vector3().crossVectors(a.u, up).normalize(), e2 = new THREE.Vector3().crossVectors(a.u, e1).normalize();
+      const hi = new Array(NB).fill(-9), P = S.pts;
+      for (let i = 0; i < P.length; i += 3) { if (S.fl[i / 3] !== s || !(S.panel || s * P[i] - S.bnd(s, P[i + 1]) > .03)) continue;
+        const dx = P[i] - a.root.x, dy = P[i + 1] - a.root.y, dz = P[i + 2] - a.root.z, t = dx * a.u.x + dy * a.u.y + dz * a.u.z; if (t < a.len - .8) continue;
+        const b = ((Math.floor((Math.atan2(dx * e2.x + dy * e2.y + dz * e2.z, dx * e1.x + dy * e1.y + dz * e1.z) / (2 * Math.PI) + 1) * NB) % NB) + NB) % NB; if (t > hi[b]) hi[b] = t; }
+      { const top = Math.max(...hi); hi.forEach((v, b) => { if (v < top - .12) hi[b] = -9; }); } // a bin whose farthest point is well short of the hem saw only the sleeve's side, not its edge
+      if (hi.filter(v => v > -9).length < NB / 2) return; // too sparse to trust: fall back to the square cut
+      let H = hi.map((v, b) => { if (v > -9) return v; let l = 1, r = 1; while (hi[(b - l + NB) % NB] <= -9) l++; while (hi[(b + r) % NB] <= -9) r++; return (hi[(b - l + NB) % NB] * r + hi[(b + r) % NB] * l) / (l + r); });
+      for (let p = 0; p < 2; p++) H = H.map((v, b) => (H[(b - 1 + NB) % NB] + 2 * v + H[(b + 1) % NB]) / 4);
+      HEM[s] = { e1, e2, H: H.map(v => clamp(v, a.len - .1, a.len + .1)) }; }); // a real hem is within about an inch of square
+    // full at the hem, fading out over the lower sleeve, so a band near the cuff follows the hem and the hoops up the arm stay square
+    const hemShift = (s, x, y, z) => { const h = HEM[s], a = AX[s]; if (!h) return 0; const dx = x - a.root.x, dy = y - a.root.y, dz = z - a.root.z, t = dx * a.u.x + dy * a.u.y + dz * a.u.z;
+      const fb = ((Math.atan2(dx * h.e2.x + dy * h.e2.y + dz * h.e2.z, dx * h.e1.x + dy * h.e1.y + dz * h.e1.z) / (2 * Math.PI) + 1) * NB) % NB, i0 = Math.floor(fb) % NB, i1 = (i0 + 1) % NB;
+      return (a.len - lerp(h.H[i0], h.H[i1], fb - Math.floor(fb))) * THREE.MathUtils.smoothstep(t, a.len - 1, a.len - .35); };
     const ribH = (pomAt(d, 'L') || 1) / 10, cuffH = T.long ? (pomAt(d, 'N') || 2.5) / 10 : (pomAt(d, 'M') || 1) / 10, hemH = (pomAt(d, 'P') || 3) / 10;
+    const cuffOn = !!(T.long || g.cuffColor), hoopK = (len, t) => { const k = Math.floor((len - (cuffOn ? cuffH : 0) - t) / (T.hoopW / 10)); return ((k % 2) + 2) % 2 === 1; }; // sleeve hoops count up from the cuff (from the hem without one): a full band always meets it, never a sliver
     const yUA = S.hps - (pomAt(d, 'E') || 10.25) * .95 / 10;
     const RG = {}; [1, -1].forEach(s => { if (!T.raglan || !L) return; const n = L.at(s * 1.2); RG[s] = { xU: S.panel ? S.torsoX : (s > 0 ? S.xT[0] : S.xT[1]), yU: yUA, xN: Math.abs(n.x), yN: n.y }; });
     const VI = T.collar === 'vinsert' && L ? { yTop: L.front.y + .05, yApex: L.front.y - .42, xH: Math.abs(L.at(.8).x) * .9, zc: L.zc } : null;
@@ -2461,10 +2712,10 @@ const Studio = {
       if (L && band && y > L.minY - ribH - .02 && Math.hypot(x, z - L.zc) < 1) { const lp = L.at(Math.atan2(x, z - L.zc)); if (y < lp.y + .015 && loopD(x, y, z) < ribH) return [T.collarCol, T.collarFab, 'collar']; }
       if (VI && !s && z > VI.zc && y > VI.yApex && y < VI.yTop && Math.abs(x) < VI.xH * (y - VI.yApex) / (VI.yTop - VI.yApex)) return [T.collarCol, g.fabric, 'collar'];
       if (s) {
-        const a = AX[s]; const t = a ? (x - a.root.x) * a.u.x + (y - a.root.y) * a.u.y + (z - a.root.z) * a.u.z : 0;
-        if (a && t > a.len - cuffH && (T.long || g.cuffColor)) return [T.cuffCol || slvCol(s), T.cuffFab, 'cuff'];
+        const a = AX[s]; const t = a ? (x - a.root.x) * a.u.x + (y - a.root.y) * a.u.y + (z - a.root.z) * a.u.z + hemShift(s, x, y, z) : 0;
+        if (a && t > a.len - cuffH && cuffOn) return [T.cuffCol || slvCol(s), T.cuffFab, 'cuff'];
         if (a && BD[s].some(([t0, t1]) => t > t0 && t < t1)) return [T.stripeCol, T.sleeveFab, 'stripe'];
-        if (a && T.hoops === 'all' && Math.floor(t / hw) % 2 === 1) return [T.hoopCol, T.sleeveFab, 'hoop'];
+        if (a && T.hoops === 'all' && hoopK(a.len, t)) return [T.hoopCol, T.sleeveFab, 'hoop'];
         return [slvCol(s), T.sleeveFab, s > 0 ? 'sleeveL' : 'sleeveR'];
       }
       if (T.fleece && y < S.torsoHem + hemH) return [T.hemCol, 'rib1', 'hem'];
@@ -2502,14 +2753,16 @@ const Studio = {
     const U = { uZXT: { value: new THREE.Vector2(S.xT[0], S.xT[1]) }, uZSA: { value: S.yA }, uZSH: { value: S.hps }, uZSlvL: { value: C(slvCol(1)) }, uZSlvR: { value: C(slvCol(-1)) }, uZBody: { value: C(g.color) },
       uZRag: { value: T.raglan && RG[1] ? 1 : 0 }, uZRagP: { value: RG[1] ? new THREE.Vector4(RG[1].xU, RG[1].yU, RG[1].xN, RG[1].yN) : new THREE.Vector4() }, uZRagN: { value: RG[-1] ? new THREE.Vector4(RG[-1].xU, RG[-1].yU, RG[-1].xN, RG[-1].yN) : new THREE.Vector4() },
       uZRootL: { value: V3(ax(1).root) }, uZAxL: { value: V3(ax(1).u) }, uZLenL: { value: ax(1).len }, uZRootR: { value: V3(ax(-1).root) }, uZAxR: { value: V3(ax(-1).u) }, uZLenR: { value: ax(-1).len },
-      uZCuffOn: { value: T.long || g.cuffColor ? 1 : 0 }, uZCuffH: { value: cuffH }, uZCuffL: { value: C(T.cuffCol || slvCol(1)) }, uZCuffR: { value: C(T.cuffCol || slvCol(-1)) },
+      uZCuffOn: { value: cuffOn ? 1 : 0 }, uZCuffH: { value: cuffH },
+      uZHemL: { value: HEM[1] ? HEM[1].H.slice() : new Array(NB).fill(ax(1).len) }, uZHemR: { value: HEM[-1] ? HEM[-1].H.slice() : new Array(NB).fill(ax(-1).len) },
+      uZE1L: { value: HEM[1] ? HEM[1].e1.clone() : new THREE.Vector3(1, 0, 0) }, uZE2L: { value: HEM[1] ? HEM[1].e2.clone() : new THREE.Vector3(0, 1, 0) }, uZE1R: { value: HEM[-1] ? HEM[-1].e1.clone() : new THREE.Vector3(1, 0, 0) }, uZE2R: { value: HEM[-1] ? HEM[-1].e2.clone() : new THREE.Vector3(0, 1, 0) }, uZCuffL: { value: C(T.cuffCol || slvCol(1)) }, uZCuffR: { value: C(T.cuffCol || slvCol(-1)) },
       uZStripeN: { value: T.stripes }, uZTcL: { value: tcOf(1) }, uZTcR: { value: tcOf(-1) }, uZStripe: { value: C(T.stripeCol) },
       uZHoop: { value: T.hoops === 'all' ? 2 : T.hoops ? 1 : 0 }, uZHoopW: { value: hw }, uZHoopCol: { value: C(T.hoopCol) }, uZHem0: { value: S.torsoHem },
       uZFleece: { value: T.fleece ? 1 : 0 }, uZHemH: { value: hemH }, uZHemCol: { value: C(T.hemCol) },
       uZVIOn: { value: VI ? 1 : 0 }, uZVI: { value: VI ? new THREE.Vector4(VI.yTop, VI.yApex, VI.xH, VI.zc) : new THREE.Vector4() },
-      uZCollarOn: { value: L && band ? 1 : 0 }, uZClip: { value: L && ['polo', 'rugby'].includes(T.collar) ? -.025 : 0 } /* rim cut: off for stands (any cut keyed to the raw neckline holed the back once the body was smoothed or scooped). Negative = inner-only cut: on polo / rugby the body's own inner back neck rises inside the collar and showed through its front opening as a grey shelf; only what sits well inside the neck ring, above the neckline, round the sides and back, goes */, uZClipA: { value: T.collar === 'qzip' ? .07 : ['polo', 'rugby'].includes(T.collar) ? 1.2 : 0 }, uZErase: { value: L && ['mock', 'qzip'].includes(T.collar) ? COLLAR_CLIP : 0 }, uZBackNeck: { value: L && ['mock', 'qzip', 'polo', 'rugby'].includes(T.collar) ? new THREE.Vector4(1, L.maxY + .05, L.back.y - .42, .3) : new THREE.Vector4() } /* on, top, bottom, half width */, uZLoop: { value: L ? L.pts.map(p => p.clone()) : Array.from({ length: 72 }, () => new THREE.Vector3()) }, uZRibH: { value: ribH }, uZCollar: { value: C(T.collarCol) }, uZLoopZc: { value: L ? L.zc : 0 }, uZLoopMin: { value: L ? L.minY : 0 } };
+      uZCollarOn: { value: L && band ? 1 : 0 }, uZClip: { value: 0 } /* polo / rugby: the body's neck is now tucked under the collar seat in geometry (tuckNeck), so nothing is cut here any more. Before: rim cut: off for stands (any cut keyed to the raw neckline holed the back once the body was smoothed or scooped). Negative = inner-only cut: on polo / rugby the body's own inner back neck rises inside the collar and showed through its front opening as a grey shelf; only what sits well inside the neck ring, above the neckline, round the sides and back, goes */, uZClipA: { value: T.collar === 'qzip' ? .07 : ['polo', 'rugby'].includes(T.collar) ? 1.2 : 0 }, uZErase: { value: L && ['mock', 'qzip'].includes(T.collar) ? COLLAR_CLIP : 0 }, uZBackNeck: { value: L && ['mock', 'qzip', 'polo', 'rugby'].includes(T.collar) ? new THREE.Vector4(1, L.maxY + .05, L.back.y - .42, .3) : new THREE.Vector4() } /* on, top, bottom, half width */, uZLoop: { value: L ? L.pts.map(p => p.clone()) : Array.from({ length: 72 }, () => new THREE.Vector3()) }, uZRibH: { value: ribH }, uZCollar: { value: C(T.collarCol) }, uZLoopZc: { value: L ? L.zc : 0 }, uZLoopMin: { value: L ? L.minY : 0 } };
     const FRAG = `{
-      vec3 P = vFP; float s = 0.;
+      vec3 P = vFP; float s = 0., zSeam = 9.;
       // collars built in geometry replace the body's neckline: its rib (top edge and inner face) is cut away inside them
       if (uZClip != 0.) { vec2 q = vec2(P.x, P.z - uZLoopZc); float brg = atan(q.x, q.y), fb = mod(brg / 6.2831853 * 72. + 72., 72.); int i0 = int(floor(fb)), i1 = i0 == 71 ? 0 : i0 + 1; float tb = fract(fb);
         vec3 la = uZLoop[i0], lb = uZLoop[i1]; float ly = mix(la.y, lb.y, tb), lr = mix(length(vec2(la.x, la.z - uZLoopZc)), length(vec2(lb.x, lb.z - uZLoopZc)), tb); // interpolated between bearings: no sawtooth
@@ -2518,7 +2771,8 @@ const Studio = {
       #ifdef ZP_PANEL
       s = vZs > .5 ? 1. : vZs < -.5 ? -1. : 0.;
       #else
-      float xt = P.x > 0. ? uZXT.x : uZXT.y; if (abs(P.x) > xt + .02 - smoothstep(uZSA, uZSH, P.y) * .08) s = P.x > 0. ? 1. : -1.;
+      float xt = P.x > 0. ? uZXT.x : uZXT.y, xb = xt + .02 - smoothstep(uZSA, uZSH, P.y) * .08; if (abs(P.x) > xb) s = P.x > 0. ? 1. : -1.;
+      zSeam = abs(abs(P.x) - xb); // the armhole: where a contrast sleeve or hoops change at it, a stitched seam runs there (below)
       #endif
       if (s == 0. && uZRag > .5) { vec4 R = P.x > 0. ? uZRagP : uZRagN; if (P.y > R.y && P.y < R.w && abs(P.x) > R.x + (P.y - R.y) * (R.z - R.x) / (R.w - R.y)) s = P.x > 0. ? 1. : -1.; }
       vec3 zc = vec3(-1.);
@@ -2530,18 +2784,26 @@ const Studio = {
       if (zc.r < 0. && uZVIOn > .5 && s == 0. && P.z > uZVI.w && P.y > uZVI.y && P.y < uZVI.x && abs(P.x) < uZVI.z * (P.y - uZVI.y) / (uZVI.x - uZVI.y)) zc = uZCollar;
       if (zc.r < 0. && s != 0.) {
         vec3 root = s > 0. ? uZRootL : uZRootR, ax = s > 0. ? uZAxL : uZAxR; float len = s > 0. ? uZLenL : uZLenR, tc = s > 0. ? uZTcL : uZTcR, t = dot(P - root, ax);
+        { vec3 dp = P - root; float fh = mod((atan(dot(dp, s > 0. ? uZE2L : uZE2R), dot(dp, s > 0. ? uZE1L : uZE1R)) / 6.2831853 + 1.) * 32., 32.); int h0 = int(floor(fh)), h1 = h0 == 31 ? 0 : h0 + 1; float hf = fract(fh);
+          t += (len - (s > 0. ? mix(uZHemL[h0], uZHemL[h1], hf) : mix(uZHemR[h0], uZHemR[h1], hf))) * smoothstep(len - 1., len - .35, t); } // measured from the sleeve's own hem near the cuff
         if (len > 0. && uZCuffOn > .5 && t > len - uZCuffH) zc = s > 0. ? uZCuffL : uZCuffR;
         else if (len > 0. && uZStripeN > .5) { float tot = uZStripeN * .07 + (uZStripeN - 1.) * .045, k = t - (tc - tot * .5); if (k > 0. && k < tot && mod(k, .115) < .07) zc = uZStripe; }
-        if (zc.r < 0. && len > 0. && uZHoop > 1.5 && mod(floor(t / uZHoopW), 2.) > .5) zc = uZHoopCol;
+        if (zc.r < 0. && len > 0. && uZHoop > 1.5 && mod(floor((len - uZCuffOn * uZCuffH - t) / uZHoopW), 2.) > .5) zc = uZHoopCol; // counted up from the cuff: a full band meets it
         if (zc.r < 0.) zc = s > 0. ? uZSlvL : uZSlvR;
       }
       if (zc.r < 0. && s == 0.) { if (uZFleece > .5 && P.y < uZHem0 + uZHemH) zc = uZHemCol; else if (uZHoop > .5 && mod(floor((P.y - uZHem0) / uZHoopW), 2.) > .5) zc = uZHoopCol; }
       if (uZFixed > .5) {} else if (zc.r >= 0.) { diffuseColor.rgb = zc; zSheen = mix(zc, vec3(1.), .3); } else if (uZIsBody < .5) { diffuseColor.rgb = uZBody; zSheen = mix(uZBody, vec3(1.), .3); }
+      // set-in armhole seam: a soft groove with a stitch row beside it, so hoops that don't line up across it read as a sewn
+      // seam (as on a real hooped rugby), not a paint fault. Only where colour changes there: plain tees keep the mesh's own seams.
+      if (uZFixed < .5 && uZRag < .5 && zSeam < .04 && (uZHoop > .5 || distance(uZSlvL, uZBody) > .02 || distance(uZSlvR, uZBody) > .02)) {
+        // groove ~1/8" either side of the seam line; topstitch row 1/4" off it on the body side, 9 stitches per inch
+        float gr = 1. - smoothstep(0., .014, zSeam), st = step(.45, fract(P.y * 9. * 10. + P.z * 40.)) * (1. - smoothstep(.002, .004, abs(zSeam - .025))) * (s == 0. ? 1. : 0.);
+        diffuseColor.rgb *= 1. - .42 * gr * gr; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .6, st); }
     }`;
     // sheen follows the colour picked above, per pixel: left to each triangle group's material it came from the group's
     // own colour, so along a hoop or stripe edge every triangle that straddled it showed as a lighter or darker tooth
     const SHEEN = '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nif (zSheen.r >= 0.) material.sheenColor = zSheen;\n#endif';
-    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; varying float vZs;';
+    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; uniform float uZHemL[32], uZHemR[32]; uniform vec3 uZE1L, uZE2L, uZE1R, uZE2R; varying float vZs;';
     // stand collars: the body's own crew rib is baked into the model's normal map; inside a band round the neckline the
     // normal falls back to the plain surface (fading out at the band's edge), so the body reads as clean fabric up to the seam
     const NORM = `vec3 zNPre = normal;
@@ -2689,6 +2951,70 @@ const Studio = {
       geo.computeBoundingBox(); geo.computeBoundingSphere();
     });
   },
+  // Polo / rugby: on most models the body's own crew neck doesn't match a collar seam. Its rib rises above the seat and
+  // poked through the stand (dark shards through the front opening, a tooth at the side); its rolled inner layers hung
+  // inside the ring as a crumpled flap; and across the back the neckline sits well below the seat, so the stand ran down
+  // inside to meet it and the join showed as a sawtooth. A fragment cut only moved the jagged edge, so the body is
+  // reshaped, the way a factory sews a collar onto a neckline:
+  //  1. round the neck, body points above the seat go just under it (further in, lower still);
+  //  2. across the back, the top of the back panel is eased up so its edge meets the seam (under the leaf, out of sight);
+  //  3. the rib's inner layers (inside the ring, near the top) are dropped: every triangle that reaches in there goes,
+  //     so what's left is the outer layer, whose edge sits under the stand and the back-neck tape.
+  // The front opening, where the placket shows, is left alone. Smoothed first by smoothNeckBand; works on clones.
+  tuckNeck(seat, T) {
+    const L = this.neck, S = this.slv; if (!L || !S) return;
+    const pw = T.placketW / 10; let a0 = .02; while (a0 < Math.PI / 2 && Math.abs(Math.sin(a0) * seat(a0)[1]) < pw / 2 + .002) a0 += .005;
+    const v = new THREE.Vector3(), SM = THREE.MathUtils.smoothstep, NB = 72, bin = a => ((Math.round(a / (2 * Math.PI) * NB) % NB) + NB) % NB;
+    const polar = (W, i) => { const x = W[i * 3], z = W[i * 3 + 2], a = Math.atan2(x, z - L.zc); return [a, Math.hypot(x, z - L.zc), seat(a)]; };
+    const open = a => SM(Math.abs(a), a0 - .04, a0 + .3); // 0 in the front opening
+    // 1. lower
+    const Ws = S.W.map((W, mi) => { const fl = S.flag[mi], W2 = W.slice(), moved = new Set();
+      for (let i = 0; i < W.length / 3; i++) { if (fl[i]) continue; const [a, r, [sy, sr]] = polar(W, i), w0 = open(a); if (!w0 || r > sr + .045) continue;
+        const y = W[i * 3 + 1], cap = sy - .016 - Math.max(0, sr - r) * .8; if (y <= cap) continue;
+        const w = w0 * (1 - SM(r, sr + .015, sr + .045)); if (w > 0) { W2[i * 3 + 1] = lerp(y, cap, w); moved.add(i); } }
+      return { W2, moved }; });
+    // 2. lift: per bearing, the outer neck edge's height; where it's under the seat, ease the panel's top up to it
+    const rim = new Array(NB).fill(-9);
+    Ws.forEach(({ W2 }, mi) => { const fl = S.flag[mi]; for (let i = 0; i < W2.length / 3; i++) { if (fl[i]) continue; const [a, r, [, sr]] = polar(W2, i); if (r < sr - .012 || r > sr + .05) continue; const b = bin(a); rim[b] = Math.max(rim[b], W2[i * 3 + 1]); } });
+    { const f = rim.map((y, b) => y > -9 ? y : Math.max(rim[(b + 1) % NB], rim[(b + NB - 1) % NB])); for (let p = 0; p < 4; p++) f.forEach((_, b) => { const n = [-3, -2, -1, 0, 1, 2, 3].map(k => f[(b + k + NB) % NB]).filter(y => y > -9); rim[b] = n.length ? n.reduce((s, y) => s + y, 0) / n.length : -9; }); } // one smooth edge height round the neck: a per-bin max is noisy, and a noisy lift spiked
+    const rimAt = a => { const f = ((a / (2 * Math.PI) * NB) % NB + NB) % NB, i = Math.floor(f) % NB, j = (i + 1) % NB; return rim[i] > -9 && rim[j] > -9 ? lerp(rim[i], rim[j], f - Math.floor(f)) : Math.max(rim[i], rim[j]); };
+    Ws.forEach(({ W2, moved }, mi) => { const fl = S.flag[mi]; for (let i = 0; i < W2.length / 3; i++) { if (fl[i]) continue; const [a, r, [sy, sr]] = polar(W2, i), w0 = open(a); if (!w0 || r < sr - .03 || r > sr + .09) continue;
+      const ry = rimAt(a), lift = (sy - .016) - ry; if (!(lift > .002) || ry < -8) continue; const y = W2[i * 3 + 1], dy = ry - y; if (dy < -.03 || dy > .17) continue;
+      const w = w0 * (1 - SM(Math.max(0, dy), 0, .17)) * SM(r, sr - .03, sr - .008) * (1 - SM(r, sr + .05, sr + .09)); if (w > 0) { W2[i * 3 + 1] = Math.min(y + lift * w, sy - .016); moved.add(i); } } });
+    // 2b. the shell's top edge, where it lies just inside the ring, eases out past the stand's base (which hangs .008-.02
+    // outside the seat): there the stand and the neck tape cover it. Left inside, its coarse triangles showed in front of
+    // them as dark shards on a hooped rugby. (After the lift, which is what brings some of these points up here.)
+    Ws.forEach(({ W2, moved }, mi) => { const fl = S.flag[mi]; for (let i = 0; i < W2.length / 3; i++) { if (fl[i]) continue; const [a, r, [sy, sr]] = polar(W2, i), w0 = open(a), y = W2[i * 3 + 1]; if (!w0 || r >= sr + .016 || r < sr - .045 || y < sy - .09) continue;
+      const w = w0 * SM(y, sy - .09, sy - .04) * (1 - SM(sr - r, .03, .045)), k = lerp(r, sr + .016, w) / (r || 1); if (w <= 0) continue;
+      W2[i * 3] *= k; W2[i * 3 + 2] = L.zc + (W2[i * 3 + 2] - L.zc) * k; moved.add(i); } });
+    // 3. cut the inner layers, write back, refresh normals. "Inner" means another body surface lies well outside it at the
+    // same bearing and height: on a model whose neck is wider than the collar ring, the shell itself is inside the ring
+    // and must stay (cutting it punched triangle holes in the back)
+    // (cells are coarse, 5° x 5 cm, read with their neighbours: some models have a vertex only every 8 cm here)
+    const NY = 7, shell = new Float32Array(NB * NY).fill(-1), row = (y, sy) => Math.floor((sy + .02 - y) / .05);
+    Ws.forEach(({ W2 }, mi) => { const fl = S.flag[mi]; for (let i = 0; i < W2.length / 3; i++) { if (fl[i]) continue; const [a, r, [sy]] = polar(W2, i), j = row(W2[i * 3 + 1], sy), c = bin(a) * NY + j; if (j >= 0 && j < NY && r > shell[c]) shell[c] = r; } });
+    const shellAt = (a, y, sy) => { const b = bin(a), j = row(y, sy); let mx = -1; for (let db = -1; db <= 1; db++) for (let dj = -1; dj <= 1; dj++) { const jj = j + dj; if (jj >= 0 && jj < NY) mx = Math.max(mx, shell[((b + db + NB) % NB) * NY + jj]); } return mx; };
+    this.modelMeshes.forEach((m, mi) => {
+      const fl = S.flag[mi], { W2, moved } = Ws[mi];
+      const inside = k => { if (fl[k]) return false; const [a, r, [sy, sr]] = polar(W2, k), y = W2[k * 3 + 1]; if (Math.abs(a) < a0 + .1 || y <= sy - .24 || r >= sr - .018) return false;
+        return r < shellAt(a, y, sy) - .04; };
+      const ix0 = m.geometry.index?.array; let drop = 0; if (ix0) for (let t = 0; t < ix0.length; t += 3) if (inside(ix0[t]) || inside(ix0[t + 1]) || inside(ix0[t + 2])) drop++;
+      if (!moved.size && !drop) return;
+      const geo = m.geometry.clone(); m.geometry = geo; const P = geo.attributes.position; m.updateMatrixWorld(true); const inv = m.matrixWorld.clone().invert();
+      if (drop) { const ix = geo.index.array, had = geo.groups.length > 0, grp = had ? geo.groups.map(g => ({ ...g })) : [{ start: 0, count: ix.length, materialIndex: 0 }], keep = [], ng = [], snap = new Set();
+        grp.forEach(gp => { const s0 = keep.length; for (let t = gp.start; t < gp.start + gp.count; t += 3) { if (inside(ix[t]) || inside(ix[t + 1]) || inside(ix[t + 2])) continue; keep.push(ix[t], ix[t + 1], ix[t + 2]); } ng.push([s0, keep.length - s0, gp.materialIndex]); });
+        geo.setIndex(keep); geo.clearGroups(); if (had) ng.forEach(([s, c, mt]) => { if (c) geo.addGroup(s, c, mt); });
+      }
+      moved.forEach(i => { v.set(W2[i * 3], W2[i * 3 + 1], W2[i * 3 + 2]).applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z); });
+      S.W[mi] = W2; P.needsUpdate = true;
+      if (geo.attributes.normal && moved.size) { // fresh normals where it moved, averaged across UV seams (a seam twin sits at the same spot, so it moved too)
+        const old = geo.attributes.normal.array.slice(); geo.computeVertexNormals(); const nn = geo.attributes.normal, acc = new Map(), key = i => Math.round(W2[i * 3] * 2e3) + ',' + Math.round(W2[i * 3 + 1] * 2e3) + ',' + Math.round(W2[i * 3 + 2] * 2e3);
+        moved.forEach(i => { const k = key(i); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += nn.getX(i); a[1] += nn.getY(i); a[2] += nn.getZ(i); });
+        moved.forEach(i => { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; old[i * 3] = a[0] / l; old[i * 3 + 1] = a[1] / l; old[i * 3 + 2] = a[2] / l; });
+        nn.array.set(old); nn.needsUpdate = true; }
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+    });
+  },
   // A collar leaf hung from its fold: a chain of links that falls beside the stand and swings out, link by link, only
   // as far as it must to clear the body. Each link may bend back toward vertical (it hugs a falling shoulder) but never
   // into the body. Returns the link angles, 0 = straight down, π/2 = straight out along the bearing.
@@ -2722,7 +3048,8 @@ const Studio = {
   buildCollar(d) {
     const L = this.neck, T = topSpec(d), g = d.garment; if (!L || ['crew', 'vinsert', 'hood'].includes(T.collar)) return;
     if (T.collar === 'mock' || T.collar === 'qzip') { this.smoothNeckBand(); this.surfGrids(this.slv); } // the chest lookups (zip, plackets) must see the smoothed body
-    this._bc = null; const C = this.bodyCloud();
+    else if (T.collar === 'polo' || T.collar === 'rugby') { this.smoothNeckBand(.16, 30); this.surfGrids(this.slv); } // the body's rolled crew rib would crumple when tucked under the stand (tuckNeck)
+    this._bc = null; let C = this.bodyCloud();
     // Seat line: the collar sits on the neck edge, and on some meshes the real edge across the back is on the inside and
     // higher than the outer neckline (L): use the higher of the two per bearing, mirrored and smoothed, or every collar scoops.
     const seatY = (() => { const N = 72, mx = new Array(N).fill(-9), mr = new Array(N).fill(0), S = this.slv;
@@ -2739,6 +3066,8 @@ const Studio = {
       R = R.map((r, b) => { const a = b / N * 2 * Math.PI; return Math.cos(a) < 0 ? [side - drop * Math.pow(1 - Math.abs(Math.sin(a)), 1.3), r[1]] : r; });
       R = this.smoothRows(R, p => p, true, 3, 2);
       return a => { const f = ((a / (2 * Math.PI) * N) % N + N) % N, i = Math.floor(f), t = f - i, A = R[i % N], B = R[(i + 1) % N]; return [lerp(A[0], B[0], t), lerp(A[1], B[1], t)]; }; })();
+    this._seat = seatY;
+    if (T.collar === 'polo' || T.collar === 'rugby') { this.tuckNeck(seatY, T); this._bc = null; C = this.bodyCloud(); } // the drape and the stand's landing must see the tucked body
     const Lp = L.P; L.P = a => { const [y, r] = seatY(a); return new THREE.Vector3(Math.sin(a) * r, y, L.zc + Math.cos(a) * r); }; // collars below read the seat line through L.P
     this.collarSeatBack = seatY(Math.PI)[0]; // the neck label goes under the collar seam, not through the collar
     const n0 = this.root.children.length;
@@ -2844,7 +3173,7 @@ const Studio = {
     // sizes come from the tech pack (CL1 stand, CL2 point, CL3 leaf at CB), so an edited POM row reshapes the 3D collar
     const rug = T.collar === 'rugby', spec = (c, def, lo, hi) => { const v = pomAt(d, c); return clamp(v > 0 ? v : def, lo, hi) / 10; };
     const hs = spec('CL1', T.standH, .6, 1.6), lw0 = spec('CL3', rug ? 2.5 : 2.25, 1.5, 3.5), pt = spec('CL2', rug ? 3 : 2.75, 2, 4), a0 = halfOpen(pw / 2 + .002);
-    const as = range(a0, TAU - a0, 140), rf = .008, gap = .011, NS = 8; // rf: fold radius, a tight knit fold (about 5 mm outside), not a rolled tube
+    const as = range(a0, TAU - a0, 140), rf = .008, gap = .013, NS = 8; // rf: fold radius, a tight knit fold (about 5 mm outside), not a rolled tube
     const tipOf = a => Math.pow(clamp((Math.cos(a) - Math.cos(a0 + .6)) / (Math.cos(a0) - Math.cos(a0 + .6)), 0, 1), 2); // 0 round the back → 1 at the collar points
     // the stand's base is sewn to the body: march down just outside the seat until the body is met, then bury the base
     // under its surface. At centre back the seat sits above the body's own neckline, and a fixed-depth base hung in the
@@ -2864,12 +3193,17 @@ const Studio = {
     // solved on every other bearing (the drape is smooth round the neck), the rest interpolated
     let PH = as.map((a, i) => { if (i % 2 && i < as.length - 1) return null; const f = fold(a).at(-1), lens = Array(NS).fill(lenOf(a) / NS); return C ? this.drapeLeaf(L.P(a), out(a), f[0], f[1], lens, gap, need(a)) : Array(NS).fill(.9); });
     PH = PH.map((r, i) => r || PH[i - 1].map((p, k) => (p + PH[i + 1][k]) / 2));
+    { const R0 = PH; PH = R0.map((r, i) => r.map((_, k) => { let mx = -9; for (let j = Math.max(0, i - 3); j <= Math.min(R0.length - 1, i + 3); j++) mx = Math.max(mx, R0[j][k]); return mx; })); } // dilate first: smoothing alone pulled a link back under a shoulder ridge, which poked through the leaf
     PH = this.smoothRows(PH, Math.max, false, 5, 3);
     PH = PH.map(r => { const o = [r[0]]; for (let k = 1; k < r.length; k++) o.push(clamp(r[k], o[k - 1] - .3, o[k - 1] + .45)); return o; }); // a knit leaf bends, it doesn't kink
     // collar points: toward the front the leaf also runs sideways, out toward the shoulder, so the points spread in a V
     const prof = (a, i) => { const s = stand(a), f = fold(a), l = lenOf(a) / NS, lat = .42 * lenOf(a) * Math.pow(tipOf(a), 1.3); let [o, u] = f.at(-1);
       const leaf = PH[i].map((p, k) => { o += Math.sin(p) * l; u -= Math.cos(p) * l; return [o, u, undefined, lat * Math.pow((k + 1) / NS, 1.4)]; }); return [...s, ...f, ...leaf]; };
     sweep(as, prof, .0065, mat(T.collarCol, T.collarFab, T.collar === 'rugby' ? 10 : 16, 2), FOLD_SHEAR);
+    // back-neck tape: a twill tape over the collar seam on the inside, as on any finished polo / rugby. It also hides the
+    // line where the body's inside meets the stand, which is only as smooth as the model's triangles.
+    { const tc = shade(g.color, lum(g.color) > .5 ? -.08 : .1), tm = mat(tc, 'twill', 40, 1.2); tm.side = THREE.DoubleSide;
+      sweep(range(a0 + .06, TAU - a0 - .06, 120), a => [[-.0035, .007], [-.0042, -.012], [-.0038, -.032]], .0016, tm, FOLD_SHEAR).userData.zone = 'collar'; }
   },
   // Quarter-zip: tapes, interlocking teeth, slider and pull, from the top of the stand down the chest
   // `line`: the stand's centre-front edge, top to bottom (stand, then the skirt over the neck rib). The chest run below
@@ -3977,7 +4311,8 @@ const Studio = {
     // domed sapphire crystal
     const cR = hd ? dialR * 1.01 : insert ? .825 : W.shape === 'round' ? .81 : dialR, dome = .025, sR = (cR * cR + dome * dome) / (2 * dome);
     const cry = mk(W.shape === 'round' || W.shape === 'cushion' || W.shape === 'octagon' ? new THREE.SphereGeometry(sR, 128, 12, 0, Math.PI * 2, 0, Math.asin(cR / sR)) : dialGeo(),
-      new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: .04, ior: 1.77, roughness: 0, metalness: 0, clearcoat: 1, envMapIntensity: 1.6, transparent: true, opacity: 1 }));
+      // sapphire with an anti-reflective underside: reflections pick up the faint blue-violet bloom of the coating
+      new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: .04, ior: 1.77, roughness: 0, metalness: 0, clearcoat: 1, envMapIntensity: 1.6, transparent: true, opacity: 1, iridescence: .35, iridescenceIOR: 1.38, iridescenceThicknessRange: [160, 380] }));
     if (hd) cry.position.y = DIAL_Y + HEAD_LIFT + (hd.userData.glass || 0) * dialR + .012 + dome - sR;
     else if (W.shape === 'round' || W.shape === 'cushion' || W.shape === 'octagon') cry.position.y = CRY_Y + dome - sR; else { cry.rotation.x = -Math.PI / 2; cry.position.y = CRY_Y; }
     cry.castShadow = false;
@@ -4174,8 +4509,18 @@ const Studio = {
       t.set(s, y, z);
     }, 110, 200);
     TEX._c.armFade ||= new THREE.CanvasTexture(TEX.canvas(4, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#000'); g.addColorStop(.2, '#fff'); g.addColorStop(.77, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, h); }));
-    const mat = new THREE.MeshPhysicalMaterial({ color: tone, roughness: form ? .82 : .58, sheen: form ? .15 : .55, sheenRoughness: .45, sheenColor: new THREE.Color(tone).lerp(new THREE.Color(form ? '#ffffff' : '#ff9d7c'), .35), alphaMap: TEX._c.armFade, transparent: true, envMapIntensity: .45, // solid from mid-forearm to the knuckles, fading only well clear of the watch
-      ...(form ? {} : { map: TEX.mottle(), bumpMap: TEX.repeat(TEX.grain('smooth'), 9, 26), bumpScale: .16 }) });
+    // skin: dielectric at ior 1.4 (a dimmer specular than paint), a broad lobe plus a faint tight oily one (clearcoat), only a
+    // whisper of sheen for the vellus hair (the old peach sheen tinted every edge orange), and light scattered under the
+    // surface (skinScatter). The display form stays a matte flocked mannequin.
+    const mat = new THREE.MeshPhysicalMaterial({ color: tone, roughness: form ? .82 : .52, ior: 1.4, specularIntensity: form ? 1 : .7, sheen: form ? .15 : .22, sheenRoughness: .6, sheenColor: new THREE.Color(tone).lerp(new THREE.Color('#ffffff'), form ? .35 : .25), alphaMap: TEX._c.armFade, transparent: true, envMapIntensity: .5, // solid from mid-forearm to the knuckles, fading only well clear of the watch
+      ...(form ? {} : { map: TEX.mottle(), bumpMap: TEX.repeat(TEX.skin(), 6, 9), bumpScale: .3, clearcoat: .1, clearcoatRoughness: .32 }) }); // ~30 mm tiles, square on the arm
+    if (!form) { skinScatter(mat);
+      // tone across the arm (vertex colour, times the base): the inner forearm is paler, the back of the wrist and hand a
+      // touch darker and warmer where the skin is thinner over tendons and veins. One flat colour is what read as a mannequin.
+      const P = geo.attributes.position, cl = new Float32Array(P.count * 3), mid = (top + bot) / 2;
+      for (let i = 0; i < P.count; i++) { const s = P.getX(i), up = clamp((P.getY(i) - mid) / b0, -1, 1), hand = sm(.9, 3, s), inner = sm(0, -.9, up) * (1 - hand * .6), back = sm(.2, 1, up);
+        const k = 1 + .09 * inner - .05 * back - .04 * hand; cl[i * 3] = k * (1 + .025 * hand + .015 * back); cl[i * 3 + 1] = k * (1 - .02 * hand); cl[i * 3 + 2] = k * (1 - .03 * hand - .01 * back); }
+      geo.setAttribute('color', new THREE.BufferAttribute(cl, 3)); mat.vertexColors = true; }
     const arm = new THREE.Mesh(geo, mat); arm.name = 'Wrist'; arm.userData.noFit = true; arm.castShadow = false; arm.receiveShadow = true; arm.renderOrder = 1; grp.add(arm);
     // depth-only twin drawn first: where the arm fades you see the backdrop, never the far side of the strap through a ghost hand
     const occ = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false })); occ.name = 'Wrist depth'; occ.userData.noFit = true; occ.renderOrder = -10; occ.castShadow = occ.receiveShadow = false; grp.add(occ);
@@ -4229,12 +4574,14 @@ const Studio = {
     // link bracelets
     const L = {
       woodlinks: { pitch: .34, th: .17, lw: 1.02, p: [[0, .5, 'A'], [-.38, .24, 'B'], [.38, .24, 'B']] },
-      oyster: { pitch: .3, th: .15, lw: 1.02, p: [[0, .32, 'S'], [-.33, .3, 'S'], [.33, .3, 'S']] }, // tool-watch bracelet: brushed across all three rows
+      oyster: { pitch: .32, th: .15, lw: 1.02, p: [[0, .26, 'S'], [-.316, .36, 'S'], [.316, .36, 'S']] }, // tool-watch bracelet, brushed: a narrow centre link between two wide outer links (three equal squares read as tiles)
       jubilee: { pitch: .2, th: .13, lw: 1.02, p: [[-.375, .25, 'S'], [.375, .25, 'S'], [-.125, .22, 'P'], [.125, .22, 'P']] },
       integrated: { pitch: .26, th: .15, lw: integ ? 1.2 : 1.04, p: [[0, .16, 'P'], [-.3, .42, 'S'], [.3, .42, 'S']] },
     }[t] || null;
     if (!L) return;
-    const brushedLink = () => { const m = M.metal.clone(); m.roughness = Math.max(.46, m.roughness + .08); m.bumpMap = TEX.brushed(true); m.bumpScale = .1; m.anisotropy = 0; return m; }; // outer links brushed along the bracelet
+    // outer links brushed along the bracelet: stretched (anisotropic) highlights at a satin roughness, with the polished
+    // edge chamfers every machined bracelet has (bevelPolish). At .48 roughness with no chamfers the links read as grey plastic tiles.
+    const brushedLink = () => { const m = M.metal.clone(); m.roughness = Math.max(.26, Math.min(.34, m.roughness)); m.bumpMap = TEX.brushed(true); m.bumpScale = .08; m.anisotropy = .75; m.anisotropyRotation = Math.PI / 2; m.envMapIntensity = 1.25; return bevelPolish(m); };
     const mats = t === 'woodlinks' ? { A: watchMat('wood', W.strapWood), B: watchMat('wood', W.strapAccent) } : { P: M.polished, S: brushedLink() };
     const curve = new THREE.CatmullRomCurve3(base), len = curve.getLength(), n = Math.floor(len / L.pitch);
     // link frame: width axis stays on x so neighbouring links never roll against each other (shortest-arc rotation drifts and bands the reflections)
@@ -4253,7 +4600,22 @@ const Studio = {
       const taper = lerp(1, t === 'integrated' ? .84 : .88, 1 - Math.abs(u - .5) * 2);
       if (Math.abs(u - .5) < .55 / n) { const c = mk(crown(new RoundedBoxGeometry(L.lw * taper, L.th * .8, L.pitch * 1.8, 3, .03), .25, .5), M.polished); c.position.copy(p); c.quaternion.copy(q); continue; }
       const link = new THREE.Group(); link.position.copy(p); link.quaternion.copy(q); link.scale.set(taper, 1, 1); grp.add(link);
-      L.p.forEach(([x, , m], j) => { const pc = mk(wood ? pool[j][(i * 5 + j) % 6] : geos[j], mats[m], link); pc.position.x = x * L.lw; if (t === 'jubilee' && m === 'P' && i % 2) { if (x < 0) pc.position.x = 0; else pc.visible = false; } }); // jubilee: staggered centre links
+      L.p.forEach(([x, , m], j) => { if (wood && j) return; const pc = mk(wood ? pool[j][(i * 5 + j) % 6] : geos[j], mats[m], link); pc.position.x = x * L.lw; if (t === 'jubilee' && m === 'P' && i % 2) { if (x < 0) pc.position.x = 0; else pc.visible = false; } }); // jubilee: staggered centre links
+    }
+    if (!wood) return;
+    // H-link, as a wooden bracelet is built: each pair of side pieces sits half a link off the centres and bridges two of
+    // them, pinned through both. (Side pieces level with the centres read as a stack of blocks.) Steel pin ends show on
+    // the outer faces. Side pieces stop short of the end links and the clasp, shortened where they meet them.
+    // pins: 0.8 mm brushed steel, set flush (polished ends mirrored the dark studio and read as black dots)
+    const hc = .9 * L.pitch / len, lo = .05 / len, hi = 1 - lo, pinG = new THREE.CylinderGeometry(.02, .02, .006, 20).rotateZ(Math.PI / 2), pinM = Object.assign(M.steel.clone(), { roughness: .42, envMapIntensity: 1.4 }), sx = L.p[1][0], sw = L.p[1][1];
+    for (let i = 0; i <= n; i++) {
+      let a = (i - .5) / n, b = (i + .5) / n; a = Math.max(a, lo); b = Math.min(b, hi);
+      if (a < .5 + hc && b > .5 - hc) { if ((a + b) / 2 < .5) b = .5 - hc; else a = .5 + hc; } // the clasp
+      const sl = (b - a) * len * .95; if (sl < L.pitch * .3) continue;
+      const u = (a + b) / 2, link = new THREE.Group(); link.position.copy(curve.getPointAt(u)); link.quaternion.copy(frame(curve.getTangentAt(u))); link.scale.set(lerp(1, .88, 1 - Math.abs(u - .5) * 2), 1, 1); grp.add(link);
+      const full = Math.abs(sl - L.pitch * .95) < .01, geo = full ? pool[1][(i * 3) % 6] : vary(new RoundedBoxGeometry(L.lw * sw, L.th, sl, 5, Math.min(.05, L.th * .35, sl * .3)), 70 + i);
+      [-1, 1].forEach(sd => { const pc = mk(geo, mats.B, link); pc.position.x = sd * Math.abs(sx) * L.lw;
+        (full ? [-1, 1] : [0]).forEach(e => { const pin = mk(pinG, pinM, link); pin.position.set(sd * (Math.abs(sx) * L.lw + sw * L.lw / 2 + .0015), 0, e * L.pitch * .25); pin.castShadow = false; }); });
     }
   },
   tickHands() {
@@ -5413,9 +5775,9 @@ const TechPack = {
   calc() {
     const d = S.current, root = $('#tpScroll'); if (!root || !d) return;
     const set = (k, v) => $$(`[data-calc="${k}"]`, root).forEach(e => e.textContent = v);
-    let tot = 0; d.bom.forEach(r => { const x = num(r.qty) * num(r.cost); tot += x; set(`bom:${r.id}:ext`, x ? x.toFixed(2) : '—'); });
+    d.bom.forEach(r => { const x = num(r.qty) * num(r.cost); set(`bom:${r.id}:ext`, x ? x.toFixed(2) : '—'); });
+    const { bom: tot, landed } = costOf(d); // same formula the Drops board uses
     set('bomTotal', money(tot));
-    const c = d.costing, landed = (tot + num(c.labor)) * (1 + num(c.dutyPct) / 100) + num(c.freight) + num(c.overhead);
     set('landed', money(landed)); const m = num(d.msrp) - landed;
     set('marginD', d.msrp ? money(m) : '—'); set('marginP', d.msrp && landed ? (m / num(d.msrp) * 100).toFixed(1) + '%' : '—');
     set('markup', d.msrp && landed ? (num(d.msrp) / landed).toFixed(2) + '×' : '—');
@@ -5580,7 +5942,7 @@ function settingsModal() {
 }
 async function exportBackup() {
   const assets = await DB.all('assets');
-  download(`dpp-studio-backup-${today()}.json`, JSON.stringify({ app: 'dpp-studio', v: 1, exported: new Date().toISOString(), designs: S.designs, assets, comments: [...Notes.map.values()], suppliers: Sup.list }), 'application/json');
+  download(`dpp-studio-backup-${today()}.json`, JSON.stringify({ app: 'dpp-studio', v: 1, exported: new Date().toISOString(), designs: S.designs, assets, comments: [...Notes.map.values()], suppliers: Sup.list, drops: Drops.list }), 'application/json');
 }
 async function importJSON(text) {
   const j = JSON.parse(text); let n = 0;
@@ -5588,7 +5950,8 @@ async function importJSON(text) {
   for (const a of j.assets || []) await DB.put('assets', a);
   for (const c of j.comments || []) if (!Notes.map.has(c.id)) { Notes.map.set(c.id, c); await DB.raw.put('comments', c); Cloud.setComment(c); }
   for (const d of designs) { const i = S.designs.findIndex(x => x.id === d.id); if (i >= 0) S.designs[i] = d; else S.designs.push(d); await DB.put('designs', d); n++; }
-  for (const s of j.suppliers || []) { const i = Sup.list.findIndex(x => x.id === s.id); if (i >= 0) { if ((Sup.list[i].updated || 0) > (s.updated || 0)) continue; Sup.list[i] = s; } else Sup.list.push(s); Sup.save(s, true); }
+  for (const s of j.suppliers || []) { if (s.deleted || Sup.gone.has(s.id)) continue; const i = Sup.list.findIndex(x => x.id === s.id); if (i >= 0) { if ((Sup.list[i].updated || 0) > (s.updated || 0)) continue; Sup.list[i] = s; } else Sup.list.push(s); Sup.save(s, true); }
+  for (const v of j.drops || []) { const i = Drops.list.findIndex(x => x.id === v.id); if (i >= 0) { if ((Drops.list[i].updated || 0) > (v.updated || 0)) continue; Drops.list[i] = v; } else Drops.list.push(v); Drops.save(v, true); }
   Art.thumbsDirty(); Library.render(); toast(`Imported ${n} design${n === 1 ? '' : 's'}`);
 }
 async function exportDesign() {
@@ -5625,7 +5988,7 @@ function gate() {
 }
 
 function wire() {
-  $$('#tabs button').forEach(b => b.onclick = () => { if (b.dataset.view !== 'library' && b.dataset.view !== 'capture' && b.dataset.view !== 'suppliers' && !S.current) { toast('Open or create a design first'); return; } go(b.dataset.view); });
+  $$('#tabs button').forEach(b => b.onclick = () => { if (!FREE_VIEWS.includes(b.dataset.view) && !S.current) { toast('Open or create a design first'); return; } go(b.dataset.view); });
   $('#btnSettings').onclick = settingsModal;
   $('#btnNew').onclick = () => Library.newModal();
   $('#btnPrompt').onclick = () => promptModal(null);
@@ -5928,6 +6291,7 @@ const Cloud = {
     F.onSnapshot(col('designs'), s => this.onDesigns(s).catch(e => console.error('[cloud] designs', e)), e => this.fail(e));
     F.onSnapshot(col('comments'), s => s.docChanges().forEach(ch => ch.type === 'removed' ? Notes.removed(ch.doc.id) : Notes.remote({ id: ch.doc.id, ...ch.doc.data() })), e => this.fail(e));
     F.onSnapshot(col('suppliers'), s => Sup.snapshot(s), e => Sup.cloudErr(e)); // needs the suppliers rule in firestore.rules
+    F.onSnapshot(col('drops'), s => Drops.snapshot(s), e => Drops.cloudErr(e)); // needs the drops rule in firestore.rules
     F.onSnapshot(col('members'), s => { this.members = s.docs.map(d => ({ email: d.id, ...d.data() })); }, () => { });
     F.onSnapshot(col('presence'), s => { Presence.all = s.docs.map(d => ({ uid: d.id, ...d.data() })); Presence.render(); }, () => { });
     Presence.start();
@@ -5944,6 +6308,7 @@ const Cloud = {
     }
     if (!this.seeded && !snap.metadata.fromCache) { this.seeded = true; await this.seed(snap); }
     if (S.view === 'library') Library.render();
+    if (S.view === 'drops') Drops.renderMain(); // a teammate's status, price or cost change moves the drop numbers
   },
   // First server snapshot: upload this device's designs the team hasn't got yet (one-time migration),
   // and drop local copies of designs someone deleted while this device was away.
@@ -6257,12 +6622,12 @@ const VET_STEPS = [['call', 'Intro call'], ['caps', 'Capabilities confirmed in w
 const RED_FLAGS = [['origin', "Can't say where fabric is knit, dyed and finished"], ['cert', 'No current certificate or audit (over 12 months)'], ['video', 'Refuses a visit or video walkthrough'], ['upfront', 'Wants 100% up front'], ['miss', 'Sample missed the tech pack'], ['late', 'Missed an agreed date'], ['qc', 'Pushes back on written QC / AQL terms']];
 const SCORE_KEYS = [['quality', 'Quality', 3], ['accuracy', 'Sample accuracy', 2.5], ['comms', 'Communication', 2], ['price', 'Price', 2], ['speed', 'Speed', 1.5], ['compliance', 'Compliance', 1]];
 const HUBS = { danville: { label: 'Danville', ll: [36.586, -79.395] }, greensboro: { label: 'Greensboro', ll: [36.0726, -79.792] }, raleigh: { label: 'Raleigh', ll: [35.7796, -78.6382] } };
-const CITY_LL = { 'danville, va': [36.586, -79.395], 'martinsville, va': [36.6915, -79.8725], 'rocky mount, va': [36.9976, -79.892], 'south boston, va': [36.6987, -78.9014], 'lynchburg, va': [37.4138, -79.1422], 'roanoke, va': [37.271, -79.9414], 'richmond, va': [37.5407, -77.436], 'greensboro, nc': [36.0726, -79.792], 'gibsonville, nc': [36.1057, -79.5423], 'burlington, nc': [36.0957, -79.4378], 'high point, nc': [35.9557, -80.0053], 'thomasville, nc': [35.8826, -80.082], 'winston-salem, nc': [36.0999, -80.2442], 'asheboro, nc': [35.7079, -79.8136], 'raleigh, nc': [35.7796, -78.6382], 'durham, nc': [35.994, -78.8986], 'chapel hill, nc': [35.9132, -79.0558], 'cary, nc': [35.7915, -78.7811], 'charlotte, nc': [35.2271, -80.8431], 'mount gilead, nc': [35.2146, -80.0028], 'asheville, nc': [35.5951, -82.5515], 'wilmington, nc': [34.2257, -77.9447], 'washington, dc': [38.9072, -77.0369], 'atlanta, ga': [33.749, -84.388], 'new york, ny': [40.7128, -74.006], 'fall river, ma': [41.7015, -71.155], 'los angeles, ca': [34.0522, -118.2437], 'porto, portugal': [41.1579, -8.6291], 'barcelos, portugal': [41.5388, -8.6151], 'sialkot, pakistan': [32.4945, 74.5229], 'lahore, pakistan': [31.5204, 74.3587], 'karachi, pakistan': [24.8607, 67.0011], 'dakar, senegal': [14.7167, -17.4677] };
+const CITY_LL = { 'danville, va': [36.586, -79.395], 'martinsville, va': [36.6915, -79.8725], 'rocky mount, va': [36.9976, -79.892], 'south boston, va': [36.6987, -78.9014], 'lynchburg, va': [37.4138, -79.1422], 'roanoke, va': [37.271, -79.9414], 'richmond, va': [37.5407, -77.436], 'greensboro, nc': [36.0726, -79.792], 'gibsonville, nc': [36.1057, -79.5423], 'burlington, nc': [36.0957, -79.4378], 'high point, nc': [35.9557, -80.0053], 'thomasville, nc': [35.8826, -80.082], 'winston-salem, nc': [36.0999, -80.2442], 'asheboro, nc': [35.7079, -79.8136], 'raleigh, nc': [35.7796, -78.6382], 'durham, nc': [35.994, -78.8986], 'chapel hill, nc': [35.9132, -79.0558], 'cary, nc': [35.7915, -78.7811], 'charlotte, nc': [35.2271, -80.8431], 'mount gilead, nc': [35.2146, -80.0028], 'asheville, nc': [35.5951, -82.5515], 'morganton, nc': [35.7454, -81.6848], 'valdese, nc': [35.7429, -81.5637], 'salem, va': [37.2935, -80.0548], 'wilmington, nc': [34.2257, -77.9447], 'washington, dc': [38.9072, -77.0369], 'atlanta, ga': [33.749, -84.388], 'new york, ny': [40.7128, -74.006], 'fall river, ma': [41.7015, -71.155], 'los angeles, ca': [34.0522, -118.2437], 'porto, portugal': [41.1579, -8.6291], 'barcelos, portugal': [41.5388, -8.6151], 'sialkot, pakistan': [32.4945, 74.5229], 'lahore, pakistan': [31.5204, 74.3587], 'karachi, pakistan': [24.8607, 67.0011], 'dakar, senegal': [14.7167, -17.4677] };
 const milesBetween = (a, b) => { if (!a || !b) return null; const r = x => x * Math.PI / 180, h = Math.sin(r(b[0] - a[0]) / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(r(b[1] - a[1]) / 2) ** 2; return 2 * 3958.8 * Math.asin(Math.sqrt(h)); };
 // Which supplier types can do a decoration technique
 const TECH_TYPE = t => /embroider|chenille|patch/i.test(t) ? 'Embroidery' : /DTG|Heat transfer/i.test(t) ? 'DTG / DTF' : /Deboss|Emboss/i.test(t) ? 'Leather goods' : 'Screen print';
 // Seed leads from the Nov 23 2026 research pass. Every one starts as an unverified Lead: confirm before trusting any detail.
-const SUP_SEED_V = '2026-11-23';
+const SUP_SEED_V = '2026-12-14';
 const SUP_SEED = (() => {
   const src = 'Web research 2026-11-23 (directory / site listing). Unverified: confirm capabilities, minimums and contact before relying on it.';
   const L = (id, name, city, types, extra = {}) => ({ id: 'seed-' + id, name, city, ll: CITY_LL[city.toLowerCase()] || null, types, source: src, ...extra });
@@ -6287,24 +6652,53 @@ const SUP_SEED = (() => {
     L('rj', 'R and J Creations & Embroidery', 'Richmond, VA', ['Embroidery', 'Screen print'], { phone: '(804) 351-9933', website: 'https://randjembroidery.com/', notes: 'Woman- and veteran-owned.' }),
     L('renebassett', 'René Bassett', 'Porto, Portugal', ['Blanks', 'Cut & sew'], { website: 'https://renebassett.com/collections/hoodie-wholesale', moq: 1, cats: ['hoodie', 'crewneck', 'tee'], fabrics: ['heavy', 'fleece'], notes: 'Portuguese heavyweight blanks for independent brands. No MOQ on in-stock blanks; made-to-order and special colours have minimums. City approximate.' }),
     L('cfb', 'Create Fashion Brand', 'Porto, Portugal', ['Blanks', 'Cut & sew'], { website: 'https://createfashionbrand.com/', moq: 50, cats: ['hoodie'], notes: '480 gsm organic hoodie blank, no MOQ from €24.50; custom logo from 50 pieces. City approximate.' }),
+    // Dec 14 2026 pass: cut & sew for the Danville and Raleigh hubs, plus Raleigh-area decorators. What it found: nobody
+    // sews apparel for other brands inside Danville or Raleigh now (Southside VA's plants closed: VF, Tultex, ITS South
+    // Boston). The nearest real cut & sew is in the Triad (Burlington, High Point, Winston-Salem) and western NC.
+    ...(() => { const s2 = 'Web research 2026-12-14 (site / directory / press). Unverified: confirm capabilities, minimums and contact before relying on it.'; return [
+      L('tsdesigns', 'TS Designs', 'Burlington, NC', ['Blanks', 'Cut & sew', 'Screen print', 'DTG / DTF'], { website: 'https://tsdesigns.com/', phone: '(336) 229-6426', contact: 'Eric Henry', cats: ['tee'], source: s2, notes: '2053 Willow Springs Ln, Burlington (address, phone and contact from their contact page, which offers appointments and shop tours). B Corp since 2008. Cotton grown and tees made in the Carolinas ("Cotton of the Carolinas"), water-based REHANCE printing, DTG and garment dyeing. Maker\'s Row: 200-unit minimum on print-on-demand styles, custom quote for wholesale cut and sew. Ask whether they\'ll cut a DPP pattern (boxy fit, heavier weight) or only sell their own blanks. The closest real apparel maker to both Danville and Raleigh.' }),
+      L('stitchesdesign', 'Stitches & Design II', 'Danville, VA', ['Cut & sew'], { phone: '(434) 836-2300', listing: 'https://www.localsolution.com/c/danville-va/sewing-contractors', source: s2, notes: '3304 US Hwy 29, Danville. Listed as a sewing contractor in one directory only: no website or reviews found, and the name may mean embroidery or alterations rather than production. The only Danville listing for contract sewing, so it\'s worth a call or a drive-by before you count on it.' }),
+      L('superior', 'Superior Samples, Inc.', 'High Point, NC', ['Cut & sew'], { listing: 'https://naicslist.com/company-profile/superior-samples-inc-high-point-nc-27260', source: s2, notes: '1018 Roberts Ln, High Point. Directory listing only (NAICS cut & sew, about 2 people), so probably a sample room. No website or phone found. Confirm it still operates and sews knits before planning on it.' }),
+      L('selogo', 'SE Logo Wear', 'Winston-Salem, NC', ['Cut & sew'], { listing: 'https://members.asicentral.com/news/strategy/february-2026/how-made-to-order-apparel-levels-up-promo-campaigns/', source: s2, notes: '303 S Broad St, Winston-Salem (directory address). A decorator that brought cut-and-sew dye sublimation in house: about a dozen of its 60+ staff run custom cut and sew (ASI Central, Feb 2026). Sublimation means all-over prints on light polyester, so it suits a printed tee, shorts or socks, not heavyweight cotton.' }),
+      L('its', 'Integrated Textile Solutions', 'Salem, VA', ['Cut & sew'], { phone: '540-389-8113', listing: 'https://naicslist.com/company-profile/integrated-textile-solutions-inc-salem-va-24153', source: s2, notes: '865 Cleveland Ave, Salem. Defense cut & sew subcontractor with roots to 1936: tactical gear and technical nylon bags, Berry compliant, about 100 people. Its South Boston, VA plant closed in 2021 (US DOL trade petition TA-W-98,222A). Built for big military runs, so a long shot for 150 hoodies. A better ask is a nylon duffle or utility bag.' }),
+      L('wcsewco', 'Western Carolina Sewing Co. (Sew Co)', 'Asheville, NC', ['Cut & sew'], { website: 'https://www.wcsewco.com/', email: 'manya@wcsewco.com', listing: 'https://cfda.com/production-directory/western-carolina-sewing-company', source: s2, notes: '240 Clingman Ave Ext, River Arts District. Living-wage contract sewing factory, about 20 people (14–15 sewers): prototyping and patternmaking through small-batch and large runs. The CFDA directory lists tiers from 1–10 units (samples) to 300+, and their services page has quoted sample making at $60/hr. The email is from the CFDA listing.' }),
+      L('othreads', 'Opportunity Threads', 'Morganton, NC', ['Cut & sew'], { website: 'http://www.opportunitythreads.com', listing: 'https://textileconnect.com/?p=13038', cats: ['tee'], source: s2, notes: 'Worker-owned cut-and-sew plant: high-end tees, apparel, bags and totes. Says it takes lower minimums and does sampling, trial runs and ongoing production. Listings give 2046-B US 70 E, Morganton, but a 2017 AP story says it moved to nearby Valdese. The Raleigh brand Pamut has produced with them.' }),
+      L('quinter', 'Quinter Textile Group', 'Charlotte, NC', ['Cut & sew', 'Knit mill / fabric'], { listing: 'https://makersrow.com/blog/clothing-manufacturers-north-carolina/', source: s2, notes: 'Maker\'s Row (Sep 2026): cut and sew of knit goods, fashion and performance apparel, plus knit-fabric development. Minimums on quote. Website and address not confirmed.' }),
+      L('raleighws', 'Raleigh Workshop (Raleigh Denim)', 'Raleigh, NC', ['Cut & sew'], { listing: 'https://www.visitraleigh.com/listing/raleigh-denim-workshop/59670/', cats: ['pants'], source: s2, notes: 'Denim brand founded in 2007 that cuts and sews its own jeans in a downtown Raleigh workshop (CFDA member). Not a contract factory, but the only apparel sewing floor found in Raleigh. Worth one call about DPP pants, or for names of local sewers.' }),
+      L('zte', 'NC State Zeis Textiles Extension', 'Raleigh, NC', ['Knit mill / fabric'], { website: 'https://textiles.ncsu.edu/zte', listing: 'https://textiles.ncsu.edu/zte/zte-lab-work-request', source: s2, notes: 'Wilson College of Textiles service labs for companies: spinning, knitting, weaving, dyeing & finishing, physical testing, and a Flex Factory prototype lab (opening not confirmed). Use it to check fabric weight, shrinkage and colourfastness before bulk. It is not a certified test lab. Requests go through the lab work request form, and they sign reasonable NDAs.' }),
+      L('progressive', 'Progressive Graphics', 'Raleigh, NC', ['Screen print', 'Embroidery', 'DTG / DTF'], { phone: '919-821-3223', listing: 'https://hillsboroughstreet.org/go/progressive-graphics-inc', source: s2, notes: '3707 Hillsborough St, by NC State. Serving Raleigh since 1989: screen print, embroidery, DTF. Directory hours: Mon–Thu 8–5, Fri 8–3.' }),
+      L('raleightees', 'Raleigh Tees', 'Raleigh, NC', ['Screen print', 'Embroidery'], { listing: 'https://bbb.org/us/nc/raleigh/category/screen-printing', source: s2, notes: '4909 Alpinis Dr, Suite 113. BBB A+ listing for screen printing and embroidery. No website opened.' }),
+      L('france', 'France Embroidery', 'Cary, NC', ['Embroidery', 'Screen print'], { listing: 'https://companycasuals.com/franceembroidery', source: s2, notes: '7720 Chapel Hill Rd (Cary listing). Embroidery, monograms, screen print up to 6 colours, heat transfer, laser etching.' }),
+      L('bigfrog', 'Big Frog of Raleigh-North', 'Raleigh, NC', ['DTG / DTF', 'Embroidery', 'Screen print'], { website: 'https://bigfrog.com/raleigh-north', source: s2, notes: '6675 Falls of Neuse Rd. Franchise DTG shop; reviews mention embroidery and screen print too. Good for 1–12 piece samples and seeding runs, not numbered production.' }),
+    ]; })(),
   ];
 })();
 const supBlank = () => ({ id: uid('sup_'), name: 'New supplier', types: [], status: 'Lead', city: '', ll: null, website: '', listing: '', contact: '', email: '', phone: '', ig: '', cats: [], techs: [], fabrics: [], moq: null, sampleDays: null, bulkDays: null, deposit: null, priceNotes: '', certs: [], vet: {}, flags: {}, scores: {}, samples: [], source: '', notes: '' });
 const Sup = {
-  list: [], q: '', type: '', status: '', hub: 'any', radius: 0, forId: null, run: 150, sel: null, seeded: false, errShown: false,
-  async load() { try { this.list = (await DB.all('suppliers')) || []; } catch { this.list = []; } if (!Cloud.auth) await this.seed(); },
-  // seed only what's missing (deterministic ids, so devices never duplicate); with the team cloud on this runs after the first snapshot
-  async seed() { if (this.seeded) return; this.seeded = true; for (const s of SUP_SEED) if (!this.list.some(x => x.id === s.id)) { const v = { ...supBlank(), ...s, created: Date.now() }; this.list.push(v); this.save(v, true); } },
+  list: [], gone: new Set(), q: '', type: '', status: '', hub: 'any', radius: 0, forId: null, run: 150, sel: null, seeded: false, errShown: false, pitchFor: null,
+  floor: num(localStorage.getItem('dpp.pitchFloor')) || 65, from: localStorage.getItem('dpp.pitchFrom') || '', // the pitch's margin floor and "we're from", per device
+  async load() { let all = []; try { all = (await DB.all('suppliers')) || []; } catch { } this.gone = new Set(all.filter(x => x.deleted).map(x => x.id)); this.list = all.filter(x => !x.deleted); if (!Cloud.auth) await this.seed(); },
+  // seed only what's missing (deterministic ids, so devices never duplicate); with the team cloud on this runs after the first snapshot.
+  // A deleted seed leaves a tombstone ({ id, deleted }) so it isn't planted again on the next load or another device.
+  async seed() { if (this.seeded) return; this.seeded = true; for (const s of SUP_SEED) if (!this.gone.has(s.id) && !this.list.some(x => x.id === s.id)) { const v = { ...supBlank(), ...s, created: Date.now() }; this.list.push(v); this.save(v, true); } },
   get: id => Sup.list.find(s => s.id === id),
   byName(n) { n = String(n || '').trim().toLowerCase(); return n ? this.list.find(s => s.name.trim().toLowerCase() === n) : null; },
   save(v, quiet) { if (!quiet) { v.updated = Date.now(); v.by = Settings.get().designer; } else v.updated ||= Date.now(); DB.raw.put('suppliers', v).catch(() => { }); if (Cloud.on) Cloud.F.setDoc(Cloud.ref('suppliers', v.id), JSON.parse(JSON.stringify(v))).catch(e => this.cloudErr(e)); },
   _st: {}, saveSoon(v) { clearTimeout(this._st[v.id]?.t); this._st[v.id] = { v, t: setTimeout(() => { delete this._st[v.id]; this.save(v); }, 600) }; }, // per supplier, so quick edits to two records both land
   flush() { Object.values(this._st).forEach(({ v, t }) => { clearTimeout(t); this.save(v); }); this._st = {}; },
-  async del(v) { if (!await confirmBox('Delete supplier?', `${v.name} is removed for everyone. Designs that link to it keep the name as text.`)) return; this.list = this.list.filter(x => x.id !== v.id); DB.raw.del('suppliers', v.id).catch(() => { }); if (Cloud.on) Cloud.F.deleteDoc(Cloud.ref('suppliers', v.id)).catch(e => this.cloudErr(e)); this.sel = null; this.render(); },
+  async del(v) {
+    if (!await confirmBox('Delete supplier?', `${v.name} is removed for everyone. Designs that link to it keep the name as text.`)) return;
+    this.list = this.list.filter(x => x.id !== v.id);
+    if (v.id.startsWith('seed-')) { const t = { id: v.id, deleted: true, updated: Date.now(), by: Settings.get().designer }; this.gone.add(v.id); DB.raw.put('suppliers', t).catch(() => { }); if (Cloud.on) Cloud.F.setDoc(Cloud.ref('suppliers', v.id), t).catch(e => this.cloudErr(e)); }
+    else { DB.raw.del('suppliers', v.id).catch(() => { }); if (Cloud.on) Cloud.F.deleteDoc(Cloud.ref('suppliers', v.id)).catch(e => this.cloudErr(e)); }
+    this.sel = null; this.render();
+  },
   snapshot(s) {
     s.docChanges().forEach(ch => { const id = ch.doc.id, i = this.list.findIndex(x => x.id === id);
       if (ch.type === 'removed') { if (i >= 0) this.list.splice(i, 1); DB.raw.del('suppliers', id).catch(() => { }); return; }
-      const v = { id, ...ch.doc.data() }; if (i >= 0 && (this.list[i].updated || 0) > (v.updated || 0)) return; if (i >= 0) this.list[i] = v; else this.list.push(v); DB.raw.put('suppliers', v).catch(() => { }); });
+      const v = { id, ...ch.doc.data() };
+      if (v.deleted) { this.gone.add(id); if (i >= 0) this.list.splice(i, 1); if (this.sel === id) this.sel = null; DB.raw.put('suppliers', v).catch(() => { }); return; }
+      if (i >= 0 && (this.list[i].updated || 0) > (v.updated || 0)) return; if (i >= 0) this.list[i] = v; else this.list.push(v); DB.raw.put('suppliers', v).catch(() => { }); });
     if (!this.seeded) this.seed();
     if (S.view === 'suppliers' && !document.activeElement?.closest?.('#supRight')) this.render();
   },
@@ -6406,6 +6800,7 @@ const Sup = {
       <div class="sec"><h4><em>G</em>Commercials</h4><div class="grid3">${f('moq', 'MOQ / style', s.moq, 'number')}${f('sampleDays', 'Sample days', s.sampleDays, 'number')}${f('bulkDays', 'Bulk days', s.bulkDays, 'number')}</div>
         <div class="grid2" style="margin-top:10px">${f('deposit', 'Deposit %', s.deposit, 'number')}<div></div></div>
         <div class="fld" style="margin-top:10px"><label>Pricing notes</label><textarea class="in" data-sup="priceNotes" rows="3" placeholder="Unit price by quantity, setup / screen fees, sample cost">${esc(s.priceNotes)}</textarea></div></div>
+      ${this.pitchSec(s)}
       <div class="sec"><h4><em>H</em>Certificates<span class="r"><button class="btn sm" id="supCert">+ Add</button></span></h4>
         ${(s.certs || []).map(c => `<div class="sup-cert" data-cid="${c.id}"><select class="in" data-cf="kind">${SUP_CERTS.map(k => `<option ${k === c.kind ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in mono" data-cf="number" placeholder="Cert / audit no." value="${esc(c.number || '')}"><input class="in mono" data-cf="expires" type="date" value="${esc(c.expires || '')}"><label class="ck"><input type="checkbox" data-cf="verified" ${c.verified ? 'checked' : ''}><span>Verified</span></label><span class="cs ${this.certState(c)}">${this.certState(c)}</span><button class="x" data-cx="${c.id}" title="Remove">×</button></div>`).join('') || '<p class="hint">None on file.</p>'}
         <p class="hint" style="margin-top:8px">Verified means checked at the source, not a logo on their site: <a href="https://www.oeko-tex.com/en/label-check" target="_blank" rel="noopener">OEKO-TEX label check</a> · <a href="https://wrapcompliance.org/certified-facilities/" target="_blank" rel="noopener">WRAP facilities</a> · <a href="https://global-standard.org/find-suppliers-shops-and-inputs/certified-suppliers" target="_blank" rel="noopener">GOTS database</a>. Treat social audits older than 12 months as stale.</p></div>
@@ -6456,6 +6851,13 @@ const Sup = {
     $$('.sup-smp', R).forEach(row => { const m = s.samples.find(x => x.id === row.dataset.mid); $$('[data-mf]', row).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { m[el.dataset.mf] = el.value; changed(false); })); });
     $$('[data-mx]', R).forEach(b => b.onclick = () => { s.samples = s.samples.filter(m => m.id !== b.dataset.mx); changed(true); });
     $$('[data-open]', R).forEach(b => b.onclick = () => openDesign(b.dataset.open, 'techpack'));
+    const pd = $('#supPitchD'); if (pd) {
+      pd.onchange = () => { this.pitchFor = pd.value; this.render(); };
+      $('#supFloor').onchange = e => { this.floor = clamp(num(e.target.value), 0, 95); localStorage.setItem('dpp.pitchFloor', this.floor); this.render(); };
+      $('#supFrom').onchange = e => { this.from = e.target.value.trim(); localStorage.setItem('dpp.pitchFrom', this.from); this.render(); };
+      $('#supPitch').onclick = () => this.openPitch(s);
+      $('#supLog').onclick = () => this.logCall(s);
+    }
     $('#supSend').onclick = async () => { const id = $('#supSendD').value; if (!id) return; if (S.current?.id !== id) await openDesign(id, 'studio'); else go('studio'); Send.open(s.id); };
     $$('[data-rev]', R).forEach(b => b.onclick = async () => { if (!await confirmBox('Revoke this link?', 'The supplier page stops working right away. Files they already downloaded stay with them.', 'Revoke')) return; await Send.revoke(b.dataset.rev); this.render(); });
     // live status of each link: views, expired / revoked
@@ -6467,6 +6869,164 @@ const Sup = {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Name', 'Status', 'Types', 'City', 'Lat', 'Lng', 'Miles to Danville', 'Miles to Greensboro', 'Miles to Raleigh', 'MOQ', 'Sample days', 'Bulk days', 'Deposit %', 'Contact', 'Phone', 'Email', 'Website', 'Listing', 'Vetting', 'Score', 'Red flags', 'Verified certs', 'Source', 'Notes'].map(q).join(',')];
     this.list.forEach(s => rows.push([s.name, s.status, (s.types || []).join('; '), s.city, s.ll?.[0], s.ll?.[1], ...Object.values(HUBS).map(h => { const m = milesBetween(s.ll, h.ll); return m === null ? '' : Math.round(m); }), s.moq, s.sampleDays, s.bulkDays, s.deposit, s.contact, s.phone, s.email, s.website, s.listing, `${this.vet(s)}/${VET_STEPS.length}`, this.score(s) ?? '', this.flagN(s), (s.certs || []).filter(c => this.certState(c) === 'ok').map(c => c.kind).join('; '), s.source, s.notes].map(q).join(',')));
     download(`dpp-suppliers-${today()}.csv`, rows.join('\r\n'), 'text/csv');
+  },
+  // ---- P · Pitch & negotiate: a call script built from this record, the design's costing and its drop plan ----
+  // Ballpark figures are from domestic sampling / cut-and-sew price guides (Maker's Row, Plucky Reach, Arcus, Dec 2026):
+  // directional only, real quotes vary.
+  role(s) { const t = s.types || []; return t.some(x => ['Cut & sew', 'Blanks', 'Watch / OEM', 'Leather goods'].includes(x)) ? 'make' : t.some(x => ['Screen print', 'Embroidery', 'DTG / DTF'].includes(x)) ? 'decorate' : t.includes('Knit mill / fabric') ? 'fabric' : 'other'; },
+  dropOf(d) {
+    const D = Drops.list.filter(x => x.status !== 'Archived' && x.pieces.some(p => p.id === d.id)).sort((a, b) => (a.launch || '9999').localeCompare(b.launch || '9999'))[0];
+    return D ? { D, L: Drops.line(D.pieces.find(p => p.id === d.id), D) } : null;
+  },
+  // designs in a live drop first (soonest launch), then what this supplier can do, then by last edit
+  pitchDesigns(s) {
+    const r = this.role(s), t = s.types || [];
+    const can = d => { if (r !== 'make') return d.category === 'watch' || isBag(d.category) ? 0 : 1; const m = this.needs(d).make; return t.includes(m) || (m === 'Cut & sew' && t.includes('Blanks')) ? 1 : 0; };
+    return S.designs.map(d => { const h = this.dropOf(d); return { d, k: h ? h.D.launch || '9999' : null, f: this.fit(s, d).pts, c: can(d) }; })
+      .sort((a, b) => (a.k === null) - (b.k === null) || (a.k || '').localeCompare(b.k || '') || b.f - a.f || b.c - a.c || (b.d.updated || 0) - (a.d.updated || 0)).map(o => o.d);
+  },
+  fromDefault() { return 'Danville, VA'; }, // where the script says DPP is from; editable per device ("We're from")
+  pitchCtx(s) {
+    const list = this.pitchDesigns(s), ids = new Set(list.map(d => d.id));
+    // a design picked here always wins; otherwise the finder's design, a linked one or the open one, if this supplier can work on it
+    const fits = x => this.fit(s, S.designs.find(d => d.id === x)).pts > 0;
+    const id = (this.pitchFor && ids.has(this.pitchFor) ? this.pitchFor : null) || [this.forId, this.usedIn(s)[0]?.id, S.current?.id].find(x => x && ids.has(x) && fits(x)) || list[0]?.id;
+    const d = S.designs.find(x => x.id === id); if (!d) return null;
+    const hit = this.dropOf(d), units = hit ? hit.L.units : this.run, launch = hit?.D.launch || '', role = this.role(s), N = this.needs(d);
+    const c = costOf(d), R = num(d.msrp), L = c.landed, labor = num(d.costing?.labor), floor = clamp(num(this.floor), 0, 95);
+    const cap = R > 0 ? R * (1 - floor / 100) : null, room = cap !== null && L > 0 ? cap - L : null;
+    const goodsBy = launch ? Drops.addDays(launch, -PO_BUFFER) : '', left = goodsBy ? Drops.daysTo(goodsBy) : null, poBy = goodsBy && num(s.bulkDays) ? Drops.addDays(goodsBy, -num(s.bulkDays)) : '';
+    const techWord = N.techs.length ? N.techs.join(' and ').toLowerCase() : 'decoration';
+    let walk = null;
+    if (room !== null && room > 0) {
+      if (role === 'make' && labor > 0) walk = { short: money(labor + room) + ' CMT', long: `${money(labor + room)} a piece to sew (CMT)` };
+      else if (role === 'make') walk = { short: money(c.bom + labor + room) + ' FP', long: `${money(c.bom + labor + room)} a piece, fabric included` };
+      else if (role === 'decorate') walk = { short: '+' + money(room), long: `${money(room)} a piece for the ${techWord}` };
+    }
+    const note = !R ? 'Set a retail price on the tech pack to get a walk-away number.' : !(L > 0) ? "Fill the tech pack's Costing page to get a walk-away number."
+      : room <= 0 ? `Already ${money(-room)} over the ${floor}% floor at ${money0(R)} retail: fix the costing or the price before you negotiate.`
+      : role === 'decorate' ? `Landed now ${money(L)} at ${money0(R)} retail (${pct((R - L) / R)} margin). Decoration can add up to ${money(room)} a piece before margin drops under ${floor}%.`
+      : `Landed now ${money(L)} at ${money0(R)} retail (${pct((R - L) / R)} margin). Anything up to ${walk ? walk.long : money(cap) + ' landed'} keeps it at ${floor}% or better.`;
+    const from = (this.from || '').trim() || this.fromDefault(), fromLL = CITY_LL[from.toLowerCase()] || null, fromMi = fromLL && s.ll ? milesBetween(s.ll, fromLL) : null;
+    return { d, list, hit, units, launch, goodsBy, left, poBy, R, L, labor, cap, room, walk, note, role, N, floor, techWord, x: fromMi !== null ? { mi: fromMi, hub: from.split(',')[0] } : this.dist(s, 'any'),
+      me: Settings.get().designer || 'the DPP team', from, first: String(s.contact || '').trim().split(/\s+/)[0] || '',
+      piece: d.name, cat: (CATS[d.category]?.label || 'piece').toLowerCase(), fabric: FABRICS[d.garment?.fabric]?.label.split('·')[0].trim() || '',
+      month: launch ? new Date(launch + 'T12:00:00').toLocaleDateString('en-US', { month: 'long' }) : '' };
+  },
+  pitchSteps(s, C) {
+    const u = C.units, u2 = u * 2, mi = C.x ? Math.round(C.x.mi) : null, local = mi !== null && mi <= 150;
+    const when = C.month ? `a ${C.month} launch` : 'our next drop', by = C.goodsBy ? `We need finished goods by ${Drops.fmtDate(C.goodsBy, true)}${C.left !== null ? ` (${C.left} days from today)` : ''}.` : '';
+    const say = t => ({ say: t }), act = t => ({ act: t }), q = (t, why = '') => ({ q: t, why });
+    const spoken = C.from.replace(/,\s*VA$/i, ', Virginia').replace(/,\s*NC$/i, ', North Carolina').replace(/,\s*SC$/i, ', South Carolina');
+    const pitch = { make: `I'm lining up a maker for our ${C.piece}: about ${u} pieces for ${when}.`, decorate: `I need ${C.N.techs.length ? C.techWord : 'our artwork printed or embroidered'} on ${u} ${/s$/.test(C.cat) ? C.cat : /(ch|sh|x)$/.test(C.cat) ? C.cat + 'es' : C.cat + 's'} for ${when}.`, fabric: `I'm developing our ${C.piece} and want the fabric tested before we commit to bulk.`, other: `I'm sourcing for ${C.piece}: about ${u} pieces for ${when}.` }[C.role];
+    const ask = {
+      make: [q('What do you make most right now, and who for?', 'Listen for knits, streetwear and small brands.'),
+        q('Do you sew from our tech pack and pattern, or do you make the pattern?', 'A first pattern often runs $200–600 a style. Grading is extra.'),
+        q(`Are you set up for ${C.fabric ? C.fabric.toLowerCase() : 'heavyweight knits'}: overlock, coverstitch, rib cuffs and waistbands?`, 'Ask what they sewed on those machines last week.'),
+        q('What is your minimum per style, and per colour? Can sizes mix inside it?', `We need ${u}${C.hit ? ` for ${C.hit.D.name}` : ''}.`),
+        q('What does a sample cost, how long does it take, and does the fee come off the first order?', 'Domestic samples often run $150–400.'),
+        q('From an approved sample, with fabric in your hands, how many days to finished bulk?', by || 'Write it in Bulk days on this record.'),
+        q('Do you buy the fabric and trims, or do we supply them?', 'Full package vs CMT changes which price you compare.'),
+        q('How do you take payment: deposit, balance, when?', '50% up front is common. 100% up front is a red flag.'),
+        q('How do you check quality: inline, a final inspection, an AQL? What happens to seconds?'),
+        q('Who are two brands I could call about you? Can I come see the floor?', 'A no on the visit is a red flag.')],
+      decorate: [q('What is your minimum per design, and where do the price breaks fall: 24, 48, 72, 144?', `Ask for ${u} and ${u2}.`),
+        q('Setup: screens per colour, digitizing for embroidery. One-time, and free on reorders?', 'Get it written into the quote.'),
+        q('How do you price embroidery: by stitch count or by size?'),
+        q('Do you supply blanks, or can we bring ours? If ours, who pays when one gets ruined?', 'A 2–3% spoilage allowance is common. Agree it up front.'),
+        q('Can you match a Pantone, and will you run a strike-off before the full run?', 'Approve the strike-off on the real garment, not on paper.'),
+        q('Turnaround from an approved proof, and does it change in your busy season?', by),
+        q('Will you fold, bag and label to our spec, or ship them boxed?'),
+        q('Who are two brands I could call about you?')],
+      fabric: [q('Can you test weight (GSM), shrinkage after washing and colourfastness on our fabric?', 'Get results in writing, against the tech pack.'),
+        q('What does it cost and how long does it take?'), q('Do you need an NDA or a work request first?'),
+        q('Who do you send brands to for knitting, dyeing or cut and sew?', 'Labs know every mill in the state. Leave with names.')],
+      other: [q('What is your minimum, and where do the price breaks fall?', `Ask for ${u} and ${u2}.`), q('Lead time from approved artwork, and what does a sample or proof cost?', by),
+        q('Deposit and balance terms?'), q('Who are two brands I could call about you?')] }[C.role];
+    const moq = num(s.moq) > u ? num(s.moq) : Math.max(300, u2), weeks = C.left > 0 ? Math.floor(C.left / 7) : 0;
+    return [
+      { h: 'Open', sub: '30 seconds, then ask for time', items: [say(`${C.first ? `Hi, is this ${C.first}? This is` : 'Hi, this is'} ${C.me} with DPP, Don't Postpone Passion. We're a streetwear brand out of ${spoken}, and we sell in small numbered drops: one run, it sells through, then the next.`), say(pitch + (local ? ` You're about ${mi} miles from us, and I want to keep it close to home.` : '')), say('Have you got five minutes, or is there a better time to call back?')] },
+      { h: 'Ask, then let them talk', sub: 'write the answers into this record as you go', items: ask },
+      { h: 'The ask', items: [say(C.role === 'fabric' ? `Here's what I'd like: a test of our ${C.fabric ? C.fabric.toLowerCase() : 'fabric'} for weight, shrinkage and colourfastness, with a price and a date.` : `Here's what I'd like: a sample of ${C.piece} first, and a written quote at ${u} and ${u2} pieces so I can see the price break. Can you get me that by ${Drops.fmtDate(Drops.addDays(localDay(), 7), true)}?`)] },
+      { h: 'Negotiate', sub: 'strongest lever first; ask, then stop talking', items: [
+        { lever: 'Repeat business', say: "This is drop one. If the sample's right, this style comes back every drop. What does the price look like if we commit to two runs?" },
+        { lever: 'Sample fee back', say: 'Can the sample fee come off the first bulk order?' },
+        { lever: 'Deposit', say: 'Can we do 30% to start and the balance when it ships?', note: '50/50 is normal. Never pay 100% before you see bulk.' },
+        ...(C.role === 'make' ? [{ lever: 'Hit the minimum', say: 'If every colourway uses the same fabric and thread, can it count as one style for the minimum?' }] : C.role === 'decorate' ? [{ lever: 'Skip setups', say: 'If we keep the same ink colours across designs, can we skip a second setup?' }] : []),
+        ...(weeks >= 3 ? [{ lever: 'Time instead of money', say: `We're giving you about ${weeks} weeks. Does a slower slot get a better rate?` }] : []),
+        ...(local ? [{ lever: 'Pickup', say: `We're ${mi} miles away and we'll collect, so leave freight and cartons off the price.` }] : []),
+        { lever: 'Credit', say: "We'll name you on the drop page and tag you at launch.", note: 'Offer it only if you mean it.' }] },
+      { h: 'If they…', items: [
+        { if: `say the minimum is ${moq}`, say: `Can you do ${u} at the ${moq} price, plus a small-run charge per piece? What's the number?` },
+        { if: 'quote over your walk-away', say: C.walk ? `That's above what works for us. The most I can do is ${C.walk.long}. What would have to change to get there: fabric, trims, quantity or timing?` : "That's above what works for us. What would have to change to bring it down: fabric, trims, quantity or timing?", note: 'Then say nothing. Let them fill the silence.' },
+        { if: "are booked for months", say: "When's your first open slot? We'll hold it with a deposit." },
+        { if: 'want 100% up front', say: "We pay deposits on time, but not the whole run before we've seen bulk. Can we do 50/50?", note: 'If not, tick the red flag on this record.' },
+        { if: 'ask for a tech pack first', say: "It's coming over today.", note: 'Use Send a design on this record.' },
+        { if: "don't take small brands or knits", say: 'Understood. Who would you send us to?', note: 'Never hang up without a referral.' }] },
+      { h: 'Close', items: [say(C.role === 'fabric' ? "So: test results and a price by [date]. I'll send the fabric details today. Who should they go to?" : `So: a sample of ${C.piece} by [date], a quote at ${u} and ${u2}, and terms in writing. I'll send the tech pack today. Who should it go to?`), act('Then press Log the call, and fill MOQ, sample and bulk days and pricing notes on this record.')] },
+    ];
+  },
+  stepsText(steps) { return steps.map((st, i) => [`${i + 1}. ${st.h.toUpperCase()}${st.sub ? ' (' + st.sub + ')' : ''}`, ...st.items.map(x => x.lever ? `- ${x.lever}: "${x.say}"${x.note ? ' (' + x.note + ')' : ''}` : x.if ? `- If they ${x.if}: "${x.say}"${x.note ? ' (' + x.note + ')' : ''}` : x.q ? `- ${x.q}${x.why ? '  [' + x.why + ']' : ''}` : x.say !== undefined ? `"${x.say}"` : `> ${x.act}`)].join('\n')).join('\n\n'); },
+  pitchEmail(s, C) {
+    const u = C.units, L = C.hit?.L, sizes = L?.split ? L.sizes.map(z => `${z} ${L.split[z]}`).join(' · ') : '';
+    const lines = [`Hi ${C.first || 'there'},`, '', "Thanks for the time today. Recapping so we're on the same page:", '', `• Piece: ${C.piece} (${C.d.styleNo}), ${C.cat}${C.fabric ? ', ' + C.fabric.toLowerCase() : ''}`];
+    if (C.role === 'fabric') lines.push('• Tests: weight (GSM), shrinkage after washing, colourfastness', '• Please send the cost, the timing and what you need from us');
+    else {
+      lines.push(`• Quantity: ${u} pieces${sizes ? ` (${sizes})` : ''}; please also quote ${u * 2}`);
+      if (C.role === 'decorate' && C.N.techs.length) lines.push(`• Decoration: ${C.N.techs.join(', ')}`);
+      lines.push('• Sample: cost, timing, and whether the fee comes off the first order');
+      if (C.goodsBy) lines.push(`• Timing: we need finished goods by ${Drops.fmtDate(C.goodsBy, true)}`);
+      lines.push('• Terms: deposit and balance, and how you inspect quality');
+    }
+    lines.push('', 'The tech pack and renders are coming over separately.', '', C.me, "DPP · Don't Postpone Passion");
+    return { subject: `DPP · ${C.piece} · ${C.role === 'fabric' ? 'fabric testing' : `sample + quote at ${u} / ${u * 2}`}`, body: lines.join('\n') };
+  },
+  pitchSec(s) {
+    const C = this.pitchCtx(s);
+    if (!C) return `<div class="sec"><h4><em>P</em>Pitch &amp; negotiate</h4><p class="hint">Add a design first: the call script is built from its tech pack and drop plan.</p></div>`;
+    return `<div class="sec"><h4><em>P</em>Pitch &amp; negotiate<span class="r cap">${{ make: 'maker', decorate: 'decorator', fabric: 'fabric / lab', other: 'supplier' }[C.role]}</span></h4>
+        <div class="fld"><label>Pitch for</label><select class="in" id="supPitchD">${C.list.map(d => { const h = this.dropOf(d); return `<option value="${d.id}" ${d.id === C.d.id ? 'selected' : ''}>${esc(d.styleNo)} · ${esc(d.name)}${h ? ' · ' + esc(h.D.name) : ''}</option>`; }).join('')}</select></div>
+        <div class="grid2" style="margin-top:10px"><div class="fld"><label>Margin floor %</label><input class="in mono" id="supFloor" type="number" min="0" max="95" value="${esc(this.floor)}"></div><div class="fld"><label>We're from</label><input class="in" id="supFrom" value="${esc(this.from || '')}" placeholder="${esc(this.fromDefault())}"></div></div>
+        <div class="dp-fig"><span>Units<b>${C.units}</b></span><span>Walk-away<b>${C.walk ? esc(C.walk.short) : '—'}</b></span><span>Goods by<b>${C.goodsBy ? esc(Drops.fmtDate(C.goodsBy)) : '—'}</b></span></div>
+        <p class="hint" style="margin-top:8px">${esc(C.note)}${C.hit ? '' : ` Not in a drop yet, so units = the ${this.run}-unit run size.`}</p>
+        <div class="grid2" style="margin-top:10px"><button class="btn primary sm" id="supPitch">Call script</button><button class="btn sm" id="supLog">Log the call</button></div></div>`;
+  },
+  openPitch(s) {
+    const C = this.pitchCtx(s); if (!C) return;
+    const steps = this.pitchSteps(s, C), E = this.pitchEmail(s, C), mail = 'Subject: ' + E.subject + '\n\n' + E.body, mi = C.x ? Math.round(C.x.mi) : null;
+    let el = $('#pitchView'); if (!el) { el = document.createElement('div'); el.id = 'pitchView'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Call script'); document.body.appendChild(el); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pitchView')?.classList.contains('on')) this.closePitch(); }); }
+    const item = x => x.lever ? `<div class="pv-lv"><b>${esc(x.lever)}</b><p class="say">“${esc(x.say)}”</p>${x.note ? `<p class="why">${esc(x.note)}</p>` : ''}</div>`
+      : x.if ? `<div class="pv-lv"><b>If they ${esc(x.if)}</b><p class="say">“${esc(x.say)}”</p>${x.note ? `<p class="why">${esc(x.note)}</p>` : ''}</div>`
+      : x.q ? `<li><span class="say">${esc(x.q)}</span>${x.why ? `<span class="why">${esc(x.why)}</span>` : ''}</li>`
+      : x.say !== undefined ? `<p class="say">“${esc(x.say)}”</p>` : `<p class="act">${esc(x.act)}</p>`;
+    const fact = (k, v) => v ? `<div><span>${k}</span><b>${v}</b></div>` : '';
+    el.innerHTML = `<div class="ls-bar pv-bar"><b>Call script</b><span class="cap">${esc(s.name)} · ${esc(C.d.styleNo)} ${esc(C.piece)}</span><span class="sp"></span>
+        ${s.phone ? `<a class="btn sm" href="tel:${esc(String(s.phone).replace(/[^\d+]/g, ''))}">Call ${esc(s.phone)}</a>` : ''}<button class="btn sm" data-pv="copy">Copy script</button><button class="btn sm" data-pv="email">Copy email</button>
+        ${s.email ? `<a class="btn sm" href="mailto:${esc(s.email)}?subject=${encodeURIComponent(E.subject)}&amp;body=${encodeURIComponent(E.body)}">Email it</a>` : ''}<button class="btn primary sm" data-pv="log">Log the call</button><button class="btn sm" data-pv="close">Close</button></div>
+      <div class="pv-body"><div class="pv-main">${steps.map((st, i) => { const qs = st.items.filter(x => x.q), rest = st.items.filter(x => !x.q); return `<section class="pv-step"><h3><em>${String(i + 1).padStart(2, '0')}</em>${esc(st.h)}${st.sub ? `<span>${esc(st.sub)}</span>` : ''}</h3>${rest.map(item).join('')}${qs.length ? `<ol>${qs.map(item).join('')}</ol>` : ''}</section>`; }).join('')}</div>
+        <aside class="pv-side">
+          <h5>Your numbers</h5><div class="pv-facts">${fact('Units', `${C.units} · quote ${C.units * 2} too`)}${fact('Retail', C.R ? money0(C.R) : '')}${fact('Landed now', C.L > 0 ? money(C.L) : '')}${fact('Margin floor', C.floor + '%')}${fact('Walk-away', C.walk ? esc(C.walk.long) : '')}${fact('Goods by', C.goodsBy ? esc(Drops.fmtDate(C.goodsBy, true)) : '')}${fact('PO by', C.poBy ? esc(Drops.fmtDate(C.poBy, true)) + (Drops.daysTo(C.poBy) < 0 ? ' · late' : '') : '')}${fact('Distance', mi !== null ? `${mi} mi from ${esc(C.x.hub)}` : '')}</div>
+          <p class="why">${esc(C.note)}</p>
+          ${[['MOQ', s.moq], ['Sample days', s.sampleDays], ['Bulk days', s.bulkDays], ['Deposit', s.deposit != null && s.deposit !== '' ? s.deposit + '%' : ''], ['Pricing', s.priceNotes]].some(([, v]) => v) ? `<h5>On file for ${esc(s.name)}</h5><div class="pv-facts">${[['MOQ', s.moq], ['Sample days', s.sampleDays], ['Bulk days', s.bulkDays], ['Deposit', s.deposit != null && s.deposit !== '' ? s.deposit + '%' : ''], ['Pricing', s.priceNotes]].map(([k, v]) => fact(k, v ? esc(v) : '')).join('')}</div>` : ''}
+          <h5>Ballpark, domestic</h5><ul class="pv-list"><li>Sample: $150–400 a garment</li><li>First pattern: $200–600 a style</li><li>Grading: about $8–15 a size</li><li>Production minimums: often 100–300 a style</li><li>Deposit: 50% is common; 30/70 is worth asking</li></ul><p class="why">Directional, from price guides (Dec 2026). Two or three written quotes beat any guide.</p>
+          <h5>Walk away if</h5><ul class="pv-list">${RED_FLAGS.map(([, l]) => `<li>${esc(l)}</li>`).join('')}</ul>
+          <h5>Follow-up email</h5><pre class="pv-mail">${esc(mail)}</pre></aside></div>`;
+    el.classList.add('on');
+    el.onclick = async e => {
+      const b = e.target.closest('[data-pv]'); if (!b) return; const k = b.dataset.pv;
+      if (k === 'close') return this.closePitch();
+      if (k === 'log') { this.closePitch(); return this.logCall(s); }
+      const txt = k === 'copy' ? this.stepsText(steps) : mail;
+      try { await navigator.clipboard.writeText(txt); toast(k === 'copy' ? 'Script copied' : 'Email copied'); } catch { toast("Couldn't reach the clipboard: select the text and copy it", true); }
+    };
+  },
+  closePitch() { $('#pitchView')?.classList.remove('on'); },
+  logCall(s) {
+    s.notes = (s.notes ? s.notes.replace(/\s+$/, '') + '\n' : '') + `${localDay()} · Call (${Settings.get().designer || 'DPP'}): `;
+    (s.vet ||= {}).call = true; if (s.status === 'Lead') s.status = 'Contacted';
+    this.save(s); this.render();
+    const ta = $('#supRight [data-sup="notes"]'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    toast('Call logged. Add what they said.');
   },
   // Tech pack page: every supplier this design links to, with the warnings a factory hand-off needs cleared
   techPage(d) {
@@ -6678,7 +7238,345 @@ DPP — Don't Postpone Passion`;
   async revoke(token) { if (!Cloud.on) return; await Cloud.F.updateDoc(Cloud.ref('shares', token), { revoked: true }); toast('Link revoked: the supplier page now shows as expired'); },
 };
 
-window.DPP = { Studio, S, Models, Cloud, Notes, Places, Sup, Send, TechPack }; // console debug handle (internal tool)
+/* =========================================================================
+   18. Drops — plan a drop and print its line sheet.
+   A drop holds the plan: launch date, which designs, units and the size split
+   per piece. Product facts stay on the design (retail, BOM costing, edition cap,
+   factory), so the tech pack and the drop never disagree.
+   Firestore: drops/{id}. Until that rule is published, drops save on this device.
+   ========================================================================= */
+const DROP_STATUS = ['Planning', 'Locked', 'Live', 'Sold out', 'Archived'];
+// Default size split, % of units. Starting points from apparel order histories (M and L carry the run), nudged toward
+// L / XL because DPP cuts boxy and oversized. Replace with DPP's own sell-through once the first drop has sold.
+const SIZE_CURVES = {
+  'XS,S,M,L,XL,2XL': { XS: 4, S: 12, M: 26, L: 30, XL: 19, '2XL': 9 },
+  'S,M,L,XL,2XL': { S: 12, M: 28, L: 31, XL: 20, '2XL': 9 },
+  '28,30,32,34,36,38': { 28: 6, 30: 18, 32: 28, 34: 26, 36: 15, 38: 7 },
+  'S,M,L': { S: 22, M: 48, L: 30 },
+};
+const PO_BUFFER = 14; // days from the factory's ship date to launch: freight, QC, product photos
+const money0 = v => (num(v) < 0 ? '−$' : '$') + Math.round(Math.abs(num(v))).toLocaleString('en-US');
+const pct = v => Math.round(v * 100) + '%';
+const localDay = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+// Unit cost from the tech pack: BOM + CMT, duty on both, then freight and overhead per unit
+function costOf(d) {
+  const bom = (d.bom || []).reduce((a, r) => a + num(r.qty) * num(r.cost), 0), c = d.costing || {};
+  return { bom, landed: (bom + num(c.labor)) * (1 + num(c.dutyPct) / 100) + num(c.freight) + num(c.overhead) };
+}
+const Drops = {
+  list: [], sel: null, piece: null, q: '', cloudOff: false, seeded: false,
+  async load() { try { this.list = (await DB.all('drops')) || []; } catch { this.list = []; } },
+  init() {
+    const v = $('#view-drops');
+    v.addEventListener('click', e => this.click(e));
+    v.addEventListener('input', e => this.input(e));
+    v.addEventListener('change', e => { const t = e.target, D = this.cur(); if (D && (t.dataset.dp === 'name')) this.tagDesigns(D); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lsView')?.classList.contains('on')) this.closePreview(); });
+    addEventListener('beforeunload', () => { this.flush(); this.flushDesigns(); });
+  },
+  // ---- storage + team sync (same pattern as suppliers) ----
+  save(v, quiet) {
+    if (!quiet) { v.updated = Date.now(); v.by = Settings.get().designer; } else v.updated ||= Date.now();
+    DB.raw.put('drops', v).catch(() => { });
+    if (Cloud.on) Cloud.F.setDoc(Cloud.ref('drops', v.id), JSON.parse(JSON.stringify(v))).catch(e => this.cloudErr(e));
+  },
+  _st: {}, saveSoon(v) { clearTimeout(this._st[v.id]?.t); this._st[v.id] = { v, t: setTimeout(() => { delete this._st[v.id]; this.save(v); }, 600) }; },
+  flush() { Object.values(this._st).forEach(({ v, t }) => { clearTimeout(t); this.save(v); }); this._st = {}; },
+  snapshot(s) {
+    this.cloudOff = false;
+    s.docChanges().forEach(ch => { const id = ch.doc.id, i = this.list.findIndex(x => x.id === id);
+      if (ch.type === 'removed') { if (i >= 0) this.list.splice(i, 1); DB.raw.del('drops', id).catch(() => { }); return; }
+      const v = { id, ...ch.doc.data() }; if (i >= 0 && (this.list[i].updated || 0) > (v.updated || 0)) return; if (i >= 0) this.list[i] = v; else this.list.push(v); DB.raw.put('drops', v).catch(() => { }); });
+    // First server answer: upload drops this device made while sync was off; later, drop local copies a teammate deleted.
+    if (!this.seeded && !s.metadata.fromCache) {
+      this.seeded = true; const ids = new Set(s.docs.map(x => x.id)), key = 'dpp.dropsSeeded.' + Cloud.cfg.projectId, first = !localStorage.getItem(key);
+      [...this.list].filter(v => !ids.has(v.id)).forEach(v => { if (first) this.save(v, true); else { this.list = this.list.filter(x => x !== v); DB.raw.del('drops', v.id).catch(() => { }); } });
+      localStorage.setItem(key, '1');
+    }
+    if (S.view === 'drops' && !document.activeElement?.closest?.('#dropRight, #dropLeft')) this.render();
+  },
+  cloudErr(e) { console.warn('[drops]', e?.code || e); if (this.cloudOff) return; this.cloudOff = true; if (S.view === 'drops') this.renderLeft(); },
+  // Retail and edition cap live on the design. Writes to a design that isn't open are batched per design.
+  _dt: {}, touchDesign(d) {
+    if (d === S.current) { touch(); return; }
+    d.updated = Date.now(); d.updatedByName = Settings.get().designer;
+    clearTimeout(this._dt[d.id]?.t); this._dt[d.id] = { d, t: setTimeout(() => { delete this._dt[d.id]; DB.put('designs', d); }, 600) };
+  },
+  flushDesigns() { Object.values(this._dt).forEach(({ d, t }) => { clearTimeout(t); DB.put('designs', d); }); this._dt = {}; },
+  tagDesigns(D) { D.pieces.forEach(p => { const d = S.designs.find(x => x.id === p.id); if (d && d.drop !== D.name) { d.drop = D.name; this.touchDesign(d); } }); },
+  // ---- derived ----
+  cur() { return this.list.find(x => x.id === this.sel) || null; },
+  sorted() { const k = x => x.status === 'Archived' ? 2 : x.launch ? 0 : 1; return this.list.slice().sort((a, b) => k(a) - k(b) || (a.launch || '').localeCompare(b.launch || '') || (a.created || 0) - (b.created || 0)); },
+  orphans() { const have = new Set(this.list.map(x => x.name.trim().toLowerCase())), m = new Map(); S.designs.forEach(d => { const n = String(d.drop || '').trim(); if (n && !have.has(n.toLowerCase())) m.set(n, [...(m.get(n) || []), d.id]); }); return [...m]; },
+  sizesOf(d) { if (d.category === 'watch' || isBag(d.category) || d.category === 'scarf') return []; const s = (d.pom?.sizes || []).filter(x => !['ONE', 'SPEC'].includes(x)); return s.length > 1 ? s : []; },
+  // units split across sizes by weight (the curve, or the split someone set), largest remainder so it sums exactly
+  split(units, sizes, weights) {
+    const w = weights && sizes.some(s => num(weights[s]) > 0) ? weights : SIZE_CURVES[sizes.join(',')] || Object.fromEntries(sizes.map((s, i) => [s, 1 + Math.min(i, sizes.length - 1 - i)]));
+    const tot = sizes.reduce((a, s) => a + num(w[s]), 0) || 1, raw = sizes.map(s => units * num(w[s]) / tot), out = raw.map(Math.floor);
+    let left = units - out.reduce((a, b) => a + b, 0);
+    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return Object.fromEntries(sizes.map((s, i) => [s, out[i]]));
+  },
+  line(p, D) {
+    const d = S.designs.find(x => x.id === p.id); if (!d) return null;
+    const isW = d.category === 'watch', sizes = this.sizesOf(d), manual = !isW && sizes.length > 0 && !!p.split && sizes.every(s => s in p.split);
+    // p.split is the shape someone typed (kept as weights), p.units the total: typing a new total rescales that shape
+    // without eroding it keystroke by keystroke, and a total equal to the typed split reproduces it exactly
+    const units = isW ? Math.round(num(d.edition) || 150) : Math.max(0, Math.round(num(p.units)));
+    const split = sizes.length ? this.split(units, sizes, manual ? p.split : null) : null;
+    const retail = num(d.msrp), landed = costOf(d).landed, fac = d.factoryId ? Sup.get(d.factoryId) : null, lead = num(fac?.bulkDays);
+    const L = { d, p, isW, sizes, split, manual, units, retail, landed, buy: units * landed, rev: units * retail, margin: retail > 0 && landed > 0 ? (retail - landed) / retail : null, fac, lead, launch: D?.launch || '' };
+    L.poBy = L.launch && lead ? this.addDays(L.launch, -(lead + PO_BUFFER)) : null;
+    const open = Notes.openCount(d.id);
+    L.checks = [['Approved', ['Approved', 'Production'].includes(d.status), `Status is ${d.status}`], ['Factory set', !!d.factory, 'No factory on the tech pack'], ['Costed', landed > 0, 'No landed cost: fill the BOM and costing'], ['Priced', retail > 0, 'No retail price'], ['Renders saved', !!(d.renders?.front || d._remoteMedia?.front), 'No tech pack renders'], ['Notes clear', !open, `${open} open note${open === 1 ? '' : 's'}`]];
+    L.ready = L.checks.every(c => c[1]);
+    return L;
+  },
+  lines(D) { return (D?.pieces || []).map(p => this.line(p, D)).filter(Boolean); },
+  // The buy and sell-out add up every piece. Profit, margin and break-even only count pieces with both a cost and a
+  // price, so a piece that isn't priced yet can't drag the margin to zero (or one with no cost inflate it).
+  totals(Ls) {
+    const sum = (A, k) => A.reduce((a, L) => a + L[k], 0), full = Ls.filter(L => L.landed > 0 && L.retail > 0);
+    const t = { units: sum(Ls, 'units'), buy: sum(Ls, 'buy'), rev: sum(Ls, 'rev'), n: Ls.length, full: full.length, missing: Ls.length - full.length };
+    const fb = sum(full, 'buy'), fr = sum(full, 'rev');
+    t.gp = full.length ? fr - fb : null; t.margin = fr > 0 ? (fr - fb) / fr : null; t.be = fr > 0 && fb > 0 ? fb / fr : null;
+    return t;
+  },
+  addDays(iso, n) { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return localDay(t); },
+  daysTo(iso) { return iso ? Math.round((new Date(iso + 'T12:00:00') - new Date(localDay() + 'T12:00:00')) / 864e5) : null; },
+  fmtDate(iso, long) { return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', long ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }) : ''; },
+  specLine(d) {
+    const g = d.garment || {};
+    if (d.category === 'watch') { const W = watchSpec(d); return W.head === 'shock' ? `Shock resin · ${W.dia} mm · ${W.display === 'anadigi' ? 'Ana-digi' : 'Digital'}` : `${CASE_SHAPES[W.shape]} ${W.dia} mm · ${W.caseMat === 'wood' ? WOODS[W.caseWood]?.label : CASE_MATS[W.caseMat]?.label || 'Steel'} · ${STRAPS[W.strap]}`; }
+    const f = FABRICS[g.fabric], fab = f ? f.label.split('·')[0].trim() + (f.gsm ? ` · ${f.gsm} gsm` : '') : '';
+    const cut = isTop(d.category) ? (FITS[g.fit]?.label || 'Boxy') + ' fit' : d.category === 'pants' ? (g.pantStyle === 'slim' ? 'Slim' : 'Straight') + ' leg' : '';
+    return [CATS[d.category].label, fab, cut].filter(Boolean).join(' · ');
+  },
+  compLine(d) { return d.category === 'watch' ? watchSpec(d).movement || '' : FABRICS[d.garment?.fabric]?.comp || ''; },
+  // ---- actions ----
+  create(name, ids = []) {
+    let n = this.list.length + 1; const taken = new Set(this.list.map(x => x.name.toLowerCase())); while (!name && taken.has(('Drop ' + String(n).padStart(3, '0')).toLowerCase())) n++;
+    const D = { id: uid('drop_'), name: name || 'Drop ' + String(n).padStart(3, '0'), title: '', launch: '', time: '', status: 'Planning', notes: '', pieces: ids.map(id => ({ id, units: this.defaultUnits(id), split: null })), created: Date.now() };
+    this.list.push(D); this.save(D); this.sel = D.id; this.piece = null; this.tagDesigns(D); this.render();
+    $('#dropRight [data-dp="title"]')?.focus();
+  },
+  defaultUnits(id) { const d = S.designs.find(x => x.id === id); return d?.category === 'watch' ? num(d.edition) || 150 : 150; },
+  addPiece(id) { const D = this.cur(); if (!D || D.pieces.some(p => p.id === id)) return; D.pieces.push({ id, units: this.defaultUnits(id), split: null }); this.save(D); this.tagDesigns(D); this.piece = id; this.render(); },
+  removePiece() {
+    const D = this.cur(), d = S.designs.find(x => x.id === this.piece); if (!D) return;
+    D.pieces = D.pieces.filter(p => p.id !== this.piece); this.save(D); this.untag(d, D);
+    this.piece = null; this.render();
+  },
+  // a design left drop D: point its Drop field at another plan it's still in (a restock), else clear it
+  untag(d, D) { if (!d || d.drop !== D.name) return; const o = this.list.find(x => x !== D && x.pieces.some(p => p.id === d.id)); d.drop = o ? o.name : ''; this.touchDesign(d); },
+  async del() {
+    const D = this.cur(); if (!D || !await confirmBox('Delete ' + D.name + '?', 'The drop plan (units, size splits, launch date) is removed for everyone. The designs stay in the Library.')) return;
+    D.pieces.forEach(p => this.untag(S.designs.find(x => x.id === p.id), D));
+    this.list = this.list.filter(x => x !== D); DB.raw.del('drops', D.id).catch(() => { }); if (Cloud.on) Cloud.F.deleteDoc(Cloud.ref('drops', D.id)).catch(e => this.cloudErr(e));
+    this.sel = null; this.piece = null; this.render();
+  },
+  click(e) {
+    const t = e.target, D = this.cur(), on = s => t.closest(s);
+    if (on('[data-drop]')) { this.sel = on('[data-drop]').dataset.drop; this.piece = null; this.render(); return; }
+    if (on('#dropNew') || on('#dropNew2')) return this.create();
+    if (on('[data-import]')) { const n = on('[data-import]').dataset.import, hit = this.orphans().find(([x]) => x === n); return this.create(n, hit ? hit[1] : []); }
+    if (on('[data-dadd]')) return this.addPiece(on('[data-dadd]').dataset.dadd);
+    if (on('[data-piece]')) { const id = on('[data-piece]').dataset.piece; this.piece = id === this.piece ? null : id; this.renderMain(); this.renderRight(); return; }
+    if (on('#dropDel')) return this.del();
+    if (on('#dpRemove')) return this.removePiece();
+    if (on('#dpCurve') && D) { const p = D.pieces.find(x => x.id === this.piece); if (p) { p.split = null; this.save(D); this.renderMain(); this.renderRight(); } return; }
+    if (on('[data-dopen]') && this.piece) return openDesign(this.piece, on('[data-dopen]').dataset.dopen);
+    if (on('[data-ls]')) return this.preview(on('[data-ls]').dataset.ls === '1');
+    if (on('[data-csv]')) return this.csv();
+  },
+  input(e) {
+    const t = e.target, D = this.cur();
+    if (t.id === 'dropQ') { this.q = t.value; const P = $('#dropPool'); if (P) P.innerHTML = this.poolHTML(); return; }
+    if (!D) return;
+    if (t.dataset.dp) { D[t.dataset.dp] = t.value; this.saveSoon(D); this.renderMain(); const l = $('#dropList'); if (l) l.innerHTML = this.listHTML(); this.syncRight(); return; }
+    const p = D.pieces.find(x => x.id === this.piece), L = p && this.line(p, D); if (!L) return;
+    const k = t.dataset.pc, val = Math.max(0, Math.round(num(t.value)));
+    if (k === 'msrp') { L.d.msrp = t.value === '' ? null : Math.max(0, num(t.value)); this.touchDesign(L.d); }
+    else if (k === 'edition') { if (!val) return; L.d.edition = val; this.touchDesign(L.d); }
+    else if (k === 'units') { p.units = val; this.saveSoon(D); }
+    else if (t.dataset.sz) { p.split = { ...L.split, [t.dataset.sz]: val }; p.units = Object.values(p.split).reduce((a, b) => a + b, 0); this.saveSoon(D); }
+    else return;
+    this.renderMain(); this.syncRight();
+  },
+  // ---- UI ----
+  render() {
+    if (!$('#view-drops')) return;
+    if (this.sel && !this.cur()) this.sel = null;
+    if (!this.sel && this.list.length) this.sel = this.sorted()[0].id;
+    const D = this.cur(); if (!D || (this.piece && !D.pieces.some(p => p.id === this.piece))) this.piece = null;
+    this.renderLeft(); this.renderMain(); this.renderRight();
+  },
+  listHTML() {
+    return this.sorted().map(x => { const n = this.daysTo(x.launch), when = x.launch ? this.fmtDate(x.launch) + (n > 0 ? ` · ${n}d` : n === 0 ? ' · today' : '') : 'No date';
+      return `<button class="drop-item ${x.id === this.sel ? 'on' : ''}" data-drop="${x.id}"><b>${esc(x.name)}${x.title ? ` <span>${esc(x.title)}</span>` : ''}</b><span class="cap">${when} · ${x.pieces.length} pc · ${esc(x.status)}</span></button>`; }).join('');
+  },
+  poolHTML() {
+    const D = this.cur(); if (!D) return ''; const inD = new Set(D.pieces.map(p => p.id)), q = this.q.trim().toLowerCase();
+    const pool = S.designs.filter(d => !inD.has(d.id) && (!q || [d.name, d.styleNo, CATS[d.category]?.label].join(' ').toLowerCase().includes(q))).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    return pool.map(d => { const w = this.list.filter(x => x !== D && x.pieces.some(p => p.id === d.id)).map(x => x.name);
+      return `<button class="layer" data-dadd="${d.id}" title="Add to ${esc(D.name)}"><span class="ty">${esc(CATS[d.category]?.code || '')}</span><span class="nm">${esc(d.name)}</span>${w.length ? `<span class="chip" title="Also in ${esc(w.join(', '))}">${esc(w[0])}</span>` : ''}<span class="add">+</span></button>`; }).join('')
+      || `<p class="hint">${q ? 'No design matches.' : 'Every design is in this drop.'}</p>`;
+  },
+  renderLeft() {
+    const D = this.cur(), o = this.orphans();
+    $('#dropLeft').innerHTML = `<div class="sec"><h4><em>A</em>Drops<span class="r"><button class="btn sm primary" id="dropNew">+ Drop</button></span></h4>
+        ${this.list.length ? `<div class="drop-list" id="dropList">${this.listHTML()}</div>` : '<p class="hint">No drops yet.</p>'}
+        ${o.length && this.list.length ? `<div class="drop-found"><span class="cap">On designs, not planned yet</span>${o.map(([n, ids]) => `<button class="btn sm" data-import="${esc(n)}">${esc(n)} · ${ids.length}</button>`).join('')}</div>` : ''}
+        ${this.cloudOff && Cloud.on ? '<p class="hint warn" style="margin-top:10px">Drops save on this device only until the updated firestore.rules (drops) is published.</p>' : ''}</div>
+      ${D ? `<div class="sec"><h4><em>B</em>Add pieces</h4><input class="in" id="dropQ" placeholder="Search designs…" value="${esc(this.q)}"><div class="layers" id="dropPool" style="margin-top:8px">${this.poolHTML()}</div></div>` : ''}`;
+  },
+  renderMain() {
+    const D = this.cur(), M = $('#dropMain'); if (!M) return;
+    if (!D) { const o = this.orphans();
+      M.innerHTML = `<div class="empty drop-empty"><h3>Plan a drop</h3><p>Put designs in a drop, set the launch date and the units. The studio works out the buy, sell-out revenue, margin, the size split for the factory and when each PO has to go in, then prints the line sheet.</p>
+        <button class="btn primary" id="dropNew2">Plan the first drop</button>
+        ${o.length ? `<div class="drop-found"><span class="cap">Already on designs</span>${o.map(([n, ids]) => `<button class="btn sm" data-import="${esc(n)}">${esc(n)} · ${ids.length} piece${ids.length === 1 ? '' : 's'}</button>`).join('')}</div>` : ''}</div>`;
+      return; }
+    const Ls = this.lines(D), T = this.totals(Ls), n = this.daysTo(D.launch), ready = Ls.filter(L => L.ready).length;
+    const kpi = (l, v, s, cls = '') => `<div class="${cls}"><span class="cap">${l}</span><b>${v}</b><small>${s}</small></div>`;
+    const late = Ls.filter(L => L.poBy && this.daysTo(L.poBy) < 0);
+    const part = T.missing && T.full ? ` · ${T.full} of ${T.n} pieces` : '';
+    const warn = [T.missing ? `${T.missing} piece${T.missing === 1 ? ' has' : 's have'} no landed cost or retail price yet: the buy and sell-out undercount, and profit, margin and break-even count ${T.full ? 'only the ' + T.full + ' piece' + (T.full === 1 ? '' : 's') + ' with both' : 'nothing until one piece has both'}.` : '',...late.map(L => `PO for ${L.d.styleNo} was due ${this.fmtDate(L.poBy)}: at ${L.lead} bulk days it can't land before launch.`)].filter(Boolean);
+    M.innerHTML = `<div class="drop-head"><div class="t"><span class="cap">${esc(D.name)} · ${esc(D.status)}</span><h2>${esc(D.title || D.name)}</h2>
+        <div class="when">${D.launch ? `Launch ${esc(this.fmtDate(D.launch, true))}${D.time ? ' · ' + esc(D.time) : ''} · <b>${n > 0 ? n + ' days out' : n === 0 ? 'today' : Math.abs(n) + ' days ago'}</b>` : 'No launch date yet. Set it on the right.'}</div></div>
+        <div class="acts"><button class="btn sm" data-csv="1">PO quantities · CSV</button><button class="btn sm primary" data-ls="0">Line sheet</button></div></div>
+      <div class="drop-kpis">${kpi('Pieces', String(Ls.length).padStart(2, '0'), `${ready} of ${Ls.length} ready`)}${kpi('Units', T.units.toLocaleString('en-US'), 'across every size')}${kpi('The buy', money0(T.buy), 'units × landed cost')}${kpi('Sell-out revenue', money0(T.rev), 'units × retail')}${kpi('Gross profit', T.gp != null ? money0(T.gp) : '—', T.margin != null ? pct(T.margin) + ' margin' + (part || ' at sell-out') : 'needs cost and price', T.gp < 0 ? 'bad' : '')}${kpi('Break-even', T.be != null ? pct(T.be) : '—', T.be != null ? 'sold covers the buy' + part : 'needs cost and price', T.be > 1 ? 'bad' : '')}</div>
+      ${warn.length ? `<div class="drop-warn">${warn.map(w => `<span>${esc(w)}</span>`).join('')}</div>` : ''}
+      <div class="drop-tbl">${Ls.length ? `<div class="drop-cols cap"><span></span><span>Piece</span><span class="n">Units</span><span class="n">Cost → retail</span><span class="n">Buy</span><span class="n">PO by</span><span class="n">Ready</span></div>${Ls.map(L => this.rowHTML(L)).join('')}`
+        : '<div class="empty"><h3>No pieces yet</h3><p>Add designs from the list on the left. Units, the size split and the line sheet build from their tech packs.</p></div>'}</div>`;
+  },
+  rowHTML(L) {
+    const d = L.d, po = L.poBy ? this.daysTo(L.poBy) : null, ok = L.checks.filter(c => c[1]).length;
+    const img = d.thumb ? `<img src="${d.thumb}" alt="">` : flatSVG(d, 'front', { art: false });
+    const poNote = L.poBy ? (po < 0 ? `${-po}d late` : `${po}d left`) : !L.launch ? 'no launch date' : !d.factory ? 'no factory' : !L.fac ? 'factory not in 06' : 'no bulk days';
+    return `<button class="drop-row ${d.id === this.piece ? 'on' : ''}" data-piece="${d.id}">
+      <span class="im">${img}</span>
+      <span class="nm"><b>${esc(d.name)}</b><span>${esc(d.styleNo)} · ${esc(CATS[d.category].label)} · <i class="pill" data-s="${esc(d.status)}">${esc(d.status)}</i></span></span>
+      <span class="n">${L.units.toLocaleString('en-US')}<small>${L.isW ? 'edition' : L.sizes.length ? (L.manual ? 'custom split' : 'size curve') : 'one size'}</small></span>
+      <span class="n">${L.landed > 0 ? money(L.landed) : '<em>$ —</em>'} → ${L.retail > 0 ? money0(L.retail) : '<em>$ —</em>'}<small class="${L.margin != null && L.margin < .5 ? 'lo' : ''}" ${L.margin != null && L.margin < .5 ? 'title="Under a 2× markup"' : ''}>${L.margin != null ? pct(L.margin) + ' margin' : !(L.landed > 0) && !(L.retail > 0) ? 'no cost or price' : !(L.landed > 0) ? 'no cost yet' : 'no price yet'}</small></span>
+      <span class="n">${L.buy > 0 ? money0(L.buy) : '—'}<small>${L.rev > 0 ? money0(L.rev) + ' sell-out' : '—'}</small></span>
+      <span class="n po ${po === null ? '' : po < 0 ? 'late' : po <= 7 ? 'soon' : ''}">${L.poBy ? esc(this.fmtDate(L.poBy)) : '—'}<small>${poNote}</small></span>
+      <span class="n" title="${esc(L.checks.filter(c => !c[1]).map(c => c[2]).join(' · ') || 'Ready for launch')}"><span class="ready">${L.checks.map(c => `<i class="${c[1] ? 'ok' : ''}"></i>`).join('')}</span><small>${ok}/${L.checks.length}</small></span>
+      ${L.split ? `<span class="split">${L.sizes.map(s => `<i style="flex-grow:${L.split[s] || 0}"><b>${esc(s)}</b>${L.split[s]}</i>`).join('')}</span>` : L.isW ? `<span class="split ed"><i style="flex-grow:1"><b>Numbered</b>N° 001 – ${String(L.units).padStart(3, '0')}</i></span>` : ''}
+    </button>`;
+  },
+  figHTML(L) { return `<span>Landed<b>${L.landed > 0 ? money(L.landed) : '—'}</b></span><span>Margin<b>${L.margin != null ? pct(L.margin) : '—'}</b></span><span>Buy<b>${L.buy > 0 ? money0(L.buy) : '—'}</b></span>`; },
+  checksHTML(L) { return L.checks.map(([k, ok, why]) => `<div class="${ok ? 'ok' : ''}"><i></i>${esc(ok ? k : why)}</div>`).join(''); },
+  leadHTML(L) { return L.fac ? `${esc(L.fac.name)}${L.lead ? ` · ${L.lead} bulk days + ${PO_BUFFER} for freight, QC and photos${L.poBy ? ` → PO by <b>${esc(this.fmtDate(L.poBy, true))}</b>` : ' · set a launch date'}` : ' · add its bulk days in 06 Suppliers'}` : L.d.factory ? `${esc(L.d.factory)} isn't in 06 Suppliers, so there's no lead time.` : 'No factory yet: set one on the tech pack to get a PO date.'; },
+  renderRight() {
+    const D = this.cur(), R = $('#dropRight'); if (!R) return;
+    if (!D) { R.innerHTML = '<div class="sec"><h4><em>C</em>Drop</h4><p class="hint">Create a drop to set its launch date, add pieces and print the line sheet.</p></div>'; return; }
+    const p = this.piece && D.pieces.find(x => x.id === this.piece), L = p && this.line(p, D);
+    R.innerHTML = `<div class="sec"><h4><em>C</em>Drop<span class="r"><button class="btn sm danger" id="dropDel">Delete</button></span></h4>
+        <div class="grid2"><div class="fld"><label>Name</label><input class="in" data-dp="name" value="${esc(D.name)}"></div><div class="fld"><label>Title</label><input class="in" data-dp="title" value="${esc(D.title || '')}" placeholder="e.g. Teranga"></div></div>
+        <div class="grid2" style="margin-top:10px"><div class="fld"><label>Launch date</label><input class="in mono" type="date" data-dp="launch" value="${esc(D.launch || '')}"></div><div class="fld"><label>Time</label><input class="in mono" type="time" data-dp="time" value="${esc(D.time || '')}"></div></div>
+        <div class="fld" style="margin-top:10px"><label>Status</label><select class="in" data-dp="status">${DROP_STATUS.map(s => `<option ${s === D.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div class="fld" style="margin-top:10px"><label>Story<b>line sheet cover</b></label><textarea class="in" data-dp="notes" rows="3" placeholder="One or two lines on the drop">${esc(D.notes || '')}</textarea></div>
+        <p class="hint" style="margin-top:8px">Last edit ${D.updated ? ago(D.updated) : '—'}${D.by ? ' by ' + esc(D.by) : ''}.</p></div>
+      ${L ? `<div class="sec"><h4><em>D</em>Piece<span class="r"><button class="btn sm" id="dpRemove">Remove</button></span></h4>
+        <div class="dp-name"><b>${esc(L.d.name)}</b><span class="cap">${esc(L.d.styleNo)} · ${esc(CATS[L.d.category].label)}</span></div>
+        <div class="grid2" style="margin-top:10px">${L.isW ? `<div class="fld"><label>Edition cap<b>units</b></label><input class="in mono" type="number" min="1" step="1" data-pc="edition" value="${L.units}"></div>`
+          : `<div class="fld"><label>Units</label><input class="in mono" type="number" min="0" step="1" data-pc="units" value="${L.units}"></div>`}
+          <div class="fld"><label>Retail<b>USD</b></label><input class="in mono" type="number" min="0" step="1" data-pc="msrp" value="${L.retail || ''}"></div></div>
+        ${L.sizes.length ? `<label class="lbl" style="margin-top:12px">Size split<b id="dpMode">${L.manual ? 'custom' : 'from the curve'}</b></label>
+          <div class="dp-sizes">${L.sizes.map(s => `<div class="fld"><label>${esc(s)}</label><input class="in mono" type="number" min="0" step="1" data-sz="${esc(s)}" value="${L.split[s]}"></div>`).join('')}</div>
+          <button class="btn sm" id="dpCurve" style="margin-top:8px" ${L.manual ? '' : 'hidden'}>Reset to the curve</button>
+          <p class="hint" style="margin-top:6px">Type a size to set your own split; the units follow. Changing units after that rescales your split.</p>` : ''}
+        <div class="dp-fig">${this.figHTML(L)}</div>
+        <p class="hint dp-lead" style="margin-top:10px">${this.leadHTML(L)}</p>
+        <div class="dp-checks">${this.checksHTML(L)}</div>
+        <div class="grid2" style="margin-top:12px"><button class="btn sm" data-dopen="techpack">Tech pack</button><button class="btn sm" data-dopen="studio">3D Studio</button></div></div>`
+      : `<div class="sec"><h4><em>D</em>Piece</h4><p class="hint">${D.pieces.length ? 'Click a piece to set its units, size split and retail price.' : 'Add designs from the left.'}</p></div>`}
+      <div class="sec"><h4><em>E</em>Output</h4><div class="grid2"><button class="btn sm" data-ls="0">Line sheet</button><button class="btn sm" data-ls="1">Internal sheet</button></div><button class="btn sm block" data-csv="1" style="margin-top:8px">PO quantities · CSV</button>
+        <p class="hint" style="margin-top:8px">The line sheet shows each piece, its colourways, sizes, units and retail price. The internal sheet adds landed cost, margin, the buy, size splits, factories and PO dates. Both print to PDF.</p></div>`;
+  },
+  // refresh the piece panel in place, so the field being typed in keeps focus
+  syncRight() {
+    const D = this.cur(), R = $('#dropRight'), p = D && this.piece && D.pieces.find(x => x.id === this.piece), L = p && this.line(p, D); if (!L) return;
+    const a = document.activeElement;
+    $$('[data-sz]', R).forEach(i => { if (i !== a) i.value = L.split[i.dataset.sz]; });
+    const u = $('[data-pc="units"]', R); if (u && u !== a) u.value = L.units;
+    const f = $('.dp-fig', R); if (f) f.innerHTML = this.figHTML(L);
+    const m = $('#dpMode', R); if (m) m.textContent = L.manual ? 'custom' : 'from the curve';
+    const c = $('#dpCurve', R); if (c) c.hidden = !L.manual;
+    const ld = $('.dp-lead', R); if (ld) ld.innerHTML = this.leadHTML(L);
+    const ck = $('.dp-checks', R); if (ck) ck.innerHTML = this.checksHTML(L);
+  },
+  csv() {
+    const D = this.cur(); if (!D) return; const Ls = this.lines(D); if (!Ls.length) { toast('Add pieces to the drop first'); return; }
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Drop', 'Launch', 'Style no', 'Name', 'Category', 'Colorways', 'Factory', 'Size', 'Qty', 'Landed $', 'Ext cost $', 'Retail $', 'PO by'].map(q).join(',')];
+    Ls.forEach(L => {
+      const base = [D.name, D.launch, L.d.styleNo, L.d.name, CATS[L.d.category].label, (L.d.colorways || []).map(c => c.name).filter(Boolean).join(' / '), L.d.factory || ''];
+      (L.split ? Object.entries(L.split) : [[L.isW ? 'Edition' : 'One size', L.units]]).forEach(([s, n]) => rows.push([...base, s, n, L.landed ? L.landed.toFixed(2) : '', L.landed ? (n * L.landed).toFixed(2) : '', L.retail || '', L.poBy || ''].map(q).join(',')));
+    });
+    download(`${D.name.replace(/[^\w-]+/g, '-')}_po-quantities_${today()}.csv`, rows.join('\r\n'), 'text/csv');
+  },
+  // ---- line sheet: letter landscape, previewed on screen, printed with body.ls-print ----
+  async preview(internal = false) {
+    const D = this.cur(); if (!D) return; if (!this.lines(D).length) { toast('Add pieces to the drop first'); return; }
+    const V = $('#lsView');
+    V.innerHTML = `<div class="ls-bar"><b>${esc(D.name)}</b><span class="cap">Letter landscape</span><span class="sp"></span>
+      <div class="seg" id="lsMode"><button data-m="0" class="${internal ? '' : 'on'}">Line sheet</button><button data-m="1" class="${internal ? 'on' : ''}">Internal</button></div>
+      <button class="btn sm primary" id="lsPrint">Print / Save PDF</button><button class="btn sm" id="lsClose">Close</button></div><div class="ls-scroll"><p class="ls-wait cap">Preparing pages…</p></div>`;
+    V.classList.add('on');
+    $('#lsClose').onclick = () => this.closePreview();
+    $('#lsPrint').onclick = () => this.print();
+    $$('#lsMode button').forEach(b => b.onclick = () => this.preview(b.dataset.m === '1'));
+    for (const L of this.lines(D)) await Cloud.ensureMedia(L.d).catch(() => { }); // pull tech pack renders this device hasn't seen
+    if (!V.classList.contains('on')) return;
+    $('.ls-scroll', V).innerHTML = this.sheet(D, this.lines(D), internal);
+    Mark.paint(V);
+  },
+  closePreview() { const V = $('#lsView'); V.classList.remove('on'); V.innerHTML = ''; },
+  async print() {
+    await Promise.all($$('#lsView img').map(i => i.decode().catch(() => { })));
+    document.body.classList.add('ls-print');
+    const done = () => { document.body.classList.remove('ls-print'); removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done); window.print();
+  },
+  sheet(D, Ls, internal) {
+    const T = this.totals(Ls), pages = []; for (let i = 0; i < Ls.length; i += 3) pages.push(Ls.slice(i, i + 3));
+    const N = 1 + pages.length + (internal ? 1 : 0), stamp = this.fmtDate(localDay(), true), kind = internal ? 'Internal sheet' : 'Line sheet';
+    const hd = n => `<div class="ls-hd"><div class="l"><div data-mark></div><b>${esc(D.name)}${D.title ? ' · ' + esc(D.title) : ''}</b></div><span>${kind} · Page ${n} / ${N}</span></div>`;
+    const ft = `<div class="ls-ft"><span>Don't Postpone Passion</span><span>${internal ? 'Internal · not for distribution' : 'Prices in USD'}</span><span>${esc(stamp)}</span></div>`;
+    const cover = `<div class="ls-page ls-cover"><div class="ls-tp"><div data-mark></div><span>${kind}<br>${esc(stamp)}</span></div>
+      <div class="ls-mid"><span class="eb">${esc(D.name)}</span><h1>${esc(D.title || D.name)}</h1>${D.notes ? `<p class="ls-note">${esc(D.notes)}</p>` : ''}</div>
+      <div class="ls-facts"><div><label>Launch</label><b>${D.launch ? esc(this.fmtDate(D.launch, true)) : 'TBC'}</b>${D.time ? `<span>${esc(D.time)}</span>` : ''}</div><div><label>Pieces</label><b>${String(Ls.length).padStart(2, '0')}</b></div><div><label>Units</label><b>${T.units.toLocaleString('en-US')}</b></div>
+        ${internal ? `<div><label>The buy</label><b>${money0(T.buy)}</b></div><div><label>Sell-out</label><b>${money0(T.rev)}</b></div>` : ''}</div></div>`;
+    const items = pages.map((P, i) => `<div class="ls-page">${hd(i + 2)}<div class="ls-grid">${P.map(L => this.itemHTML(L, internal)).join('')}</div>${ft}</div>`).join('');
+    return cover + items + (internal ? `<div class="ls-page">${hd(N)}<div class="ls-sum">${this.summaryHTML(Ls, T)}</div>${ft}</div>` : '');
+  },
+  itemHTML(L, internal) {
+    const d = L.d, img = d.renders?.front || d.thumb, cw = (d.colorways || []).filter(c => c.name || c.hex);
+    const sizes = L.sizes.length ? `${L.sizes[0]} – ${L.sizes[L.sizes.length - 1]}` : L.isW ? `${watchSpec(d).dia} mm` : 'One size';
+    return `<div class="ls-item"><div class="im ${img ? 'dark' : ''}">${img ? `<img src="${img}" alt="">` : flatSVG(d, 'front')}<span class="no">${esc(d.styleNo)}</span></div>
+      <div class="r1"><h3>${esc(d.name)}</h3><span class="px">${L.retail > 0 ? money0(L.retail) : 'TBC'}</span></div>
+      <p class="sp">${esc(this.specLine(d))}</p>${this.compLine(d) ? `<p class="cm">${esc(this.compLine(d))}</p>` : ''}
+      ${cw.length ? `<div class="cw">${cw.map(c => `<span><i style="background:${esc(c.hex || '#cccccc')}"></i>${esc(c.name || String(c.hex).toUpperCase())}</span>`).join('')}</div>` : ''}
+      <div class="kv"><label>${L.isW ? 'Case' : 'Sizes'}</label><span>${esc(sizes)}</span><label>${L.isW ? 'Edition' : 'Made'}</label><span>${L.isW ? `Numbered N° 001 – ${String(L.units).padStart(3, '0')}` : L.units.toLocaleString('en-US') + ' units'}</span></div>
+      ${internal ? `<div class="int"><div class="g"><span>Landed<b>${L.landed > 0 ? money(L.landed) : '—'}</b></span><span>Margin<b>${L.margin != null ? pct(L.margin) : '—'}</b></span><span>Buy<b>${L.buy > 0 ? money0(L.buy) : '—'}</b></span></div>
+        ${L.split ? `<p>${L.sizes.map(s => `${esc(s)} ${L.split[s]}`).join(' · ')}</p>` : ''}<p>${esc(d.factory || 'No factory')}${L.poBy ? ' · PO by ' + esc(this.fmtDate(L.poBy)) : ''} · ${esc(d.status)}</p></div>` : ''}
+    </div>`;
+  },
+  summaryHTML(Ls, T) {
+    const blockers = Ls.flatMap(L => L.checks.filter(c => !c[1]).map(c => `${L.d.styleNo} · ${c[2]}`));
+    return `<div class="ls-kpi">${[['Pieces', String(Ls.length).padStart(2, '0')], ['Units', T.units.toLocaleString('en-US')], ['The buy', money0(T.buy)], ['Sell-out revenue', money0(T.rev)], ['Gross profit' + (T.missing && T.full ? ` · ${T.full} of ${T.n}` : ''), T.gp != null ? money0(T.gp) : '—'], ['Break-even' + (T.missing && T.full ? ` · ${T.full} of ${T.n}` : ''), T.be != null ? pct(T.be) + ' sold' : '—']].map(([l, v]) => `<div><label>${l}</label><b>${v}</b></div>`).join('')}</div>
+      <h3>PO quantities <em>units by size · landed cost from each tech pack</em></h3>
+      <table class="tp-tbl"><thead><tr><th>Style</th><th>Piece</th><th>Factory</th><th>Size split</th><th class="num">Units</th><th class="num">Landed</th><th class="num">Buy</th><th class="num">Retail</th><th class="num">Sell-out</th><th class="num">Margin</th><th>PO by</th></tr></thead>
+      <tbody>${Ls.map(L => `<tr><td>${esc(L.d.styleNo)}</td><td>${esc(L.d.name)}</td><td>${esc(L.d.factory || '—')}</td><td class="mono">${L.split ? L.sizes.map(s => `${esc(s)} ${L.split[s]}`).join(' · ') : L.isW ? 'Numbered edition' : 'One size'}</td><td class="num">${L.units}</td><td class="num">${L.landed > 0 ? money(L.landed) : '—'}</td><td class="num">${L.buy > 0 ? money0(L.buy) : '—'}</td><td class="num">${L.retail > 0 ? money0(L.retail) : '—'}</td><td class="num">${L.rev > 0 ? money0(L.rev) : '—'}</td><td class="num">${L.margin != null ? pct(L.margin) : '—'}</td><td>${L.poBy ? esc(this.fmtDate(L.poBy)) : '—'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4">Drop total</td><td class="num">${T.units.toLocaleString('en-US')}</td><td></td><td class="num">${money0(T.buy)}</td><td></td><td class="num">${money0(T.rev)}</td><td class="num">${T.margin != null ? pct(T.margin) : '—'}</td><td></td></tr></tfoot></table>
+      <h3>Before launch <em>${Ls.filter(L => L.ready).length} of ${Ls.length} pieces ready</em></h3>
+      <div class="tp-desc">${blockers.length ? blockers.slice(0, 16).map(b => `<p>${esc(b)}</p>`).join('') + (blockers.length > 16 ? `<p>and ${blockers.length - 16} more</p>` : '') : '<p>Every piece is approved, costed, priced and rendered, has a factory, and has no open notes.</p>'}</div>
+      <p class="ls-small">PO by = launch date minus the factory's bulk days minus ${PO_BUFFER} days for freight, QC and product photos. Break-even = the share of units that must sell at full retail to cover the buy.</p>`;
+  },
+};
+
+window.DPP = { Studio, S, Models, Cloud, Notes, Places, Sup, Send, TechPack, Drops }; // console debug handle (internal tool)
 (async function boot() {
   await Mark.init();
   const cfg = await Cloud.config();
@@ -6687,8 +7585,8 @@ window.DPP = { Studio, S, Models, Cloud, Notes, Places, Sup, Send, TechPack }; /
   }
   if (Cloud.auth) await Cloud.signIn(); else await gate();
   await DB.open();
-  S.designs = await DB.all('designs'); await Notes.load(); await Sup.load();
-  wire(); renderCtx(); Library.render();
+  S.designs = await DB.all('designs'); await Notes.load(); await Sup.load(); await Drops.load();
+  wire(); Drops.init(); renderCtx(); Library.render();
   if (Cloud.on) Cloud.start();
   document.fonts.ready.then(() => { if (S.view === 'artwork') Art.render(); });
 })();
