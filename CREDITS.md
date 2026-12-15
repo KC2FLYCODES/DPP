@@ -22,6 +22,13 @@ Downloaded from Sketchfab under **Creative Commons Attribution 4.0** (CC BY 4.0,
 | `assets/models/watch-sport.glb` | BOCCIA Titanium Wrist Watch (animatable) | blackcube4 | https://sketchfab.com/3d-models/boccia-titanium-wrist-watch-animatable-8136799785b0440e8507b46574de282b |
 
 `watch-sport.glb` is the case only: the bracelet, dial, hands, glass and all brand marks were removed, the pose was baked, and the mesh was re-centred on the dial. DPP Studio draws its own dial, hands, crystal and straps on it.
+Further changes, December 2026, made in Blender:
+- `tee.glb`: simplified from 202k to 61k vertices.
+- `hoodie.glb`: body surface smoothed and simplified from 133k to 74k vertices.
+- `crewneck.glb` and `longsleeve.glb`: color and emission textures removed, and normal maps blurred.
+- `balaclava.glb`: normal map removed.
+- `pants.glb`: trimmed to the pants mesh only, with the rig's pose baked in and its textures except occlusion removed.
+
 `boxers.glb` was simplified (duplicate surfaces removed, vertices clustered from 548k to 163k) and its detail maps reduced to 512 px. `scarf.glb`, `pants-slim.glb` and `balaclava.glb` had their color textures removed and normal maps reduced to 1024 px.
 
 ## Libraries and fonts

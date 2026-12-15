@@ -154,6 +154,12 @@ Fabrics per category. Tops: jersey, heavyweight jersey, fleece, waffle, piqué, 
 - **Wood bracelet:** built H-link. The maple side pieces sit half a link off the walnut centres, pinned through both, with flush steel pin ends. The pillowed link shape and the maple / walnut pairing are unchanged.
 - **Steel bracelets:** brushed tops with stretched highlights and mirror-polished edge chamfers. The Oyster-style row is a narrow centre link between two wide outer links.
 
+**Knit, quarter-zip and sock realism (Dec 2026).**
+- **Knit surface:** jersey, heavyweight, fleece and sock knit are drawn as real stitches: columns of V-shaped loops with a faint yarn twist, every stitch slightly different. The relief fades out once a stitch is smaller than about 2 px, so a whole-garment view reads as smooth cloth instead of aliasing into blotches, and the stitches come back up close. Knits also carry a faint yarn cloudiness. Polar fleece is a soft pile, and rib trims are knitted wales with their loops.
+- **Model normal maps:** the sweatshirt's and long sleeve's own normal maps are low-passed when they load. Their folds, gathers and seams stay; the sweatshirt's baked fabric grain (it rendered as stucco) and the long sleeve's baked 1 cm rib go. The list is `MODEL_SOFT_NORMAL`.
+- **Quarter-zip:** a #5 metal zip at true size. Domed teeth interlock half a pitch apart on a woven tape, and a tapered slider with a bridge sits at the top. The pull is a 9 × 31 mm tab with a slot and a debossed DPP, hanging down the collar. Below the neck seam the garment's turned edges lie either side of the chain with an edge-stitch row, and the opening closes on a bottom stop and a bar tack. The hardware reflects the studio softbox, like the watches. The stand collar is tiled in the body's own knit with an edge-stitch round it 6 mm under the top.
+- **Socks:** the knit follows the mockup's UVs (wales down the leg and along the foot) at 2.1 mm wales. The cuff is a 1×1 rib counted round each leg, and a linked seam runs across the top of the toe.
+
 The garment models live in `assets/models/` and are free Sketchfab models under CC BY 4.0. See [CREDITS.md](CREDITS.md); keep that file with the models.
 To use your own (CLO, Marvelous, marketplace), go to 3D Studio → Piece → **Upload GLB**, or replace the file in `assets/models/` with one of the same name.
 
