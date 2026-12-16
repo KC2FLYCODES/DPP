@@ -573,19 +573,24 @@ const MODEL_CAL = { tee: .965, longsleeve: .965, crewneck: .965, hoodie: .74, pa
 // default files that bundle a body or a second garment: keep only these node names
 const MODEL_KEEP = { shorts: ['Object_6'], pants: ['Object_573'] };
 // default models whose normal maps carry baked-in logos — use geometry folds only
-const MODEL_V = '20261214b'; // bump when a file in assets/models changes: GLBs are fetched without the page's ?v= stamp otherwise
+const MODEL_V = '20261216a'; // bump when a file in assets/models changes: GLBs are fetched without the page's ?v= stamp otherwise
 const MODEL_NO_NORMAL = ['pants', 'balaclava']; // balaclava: its baked map carries scan streaks; the rib relief comes from the fabric shader
 // default facing fixes (degrees) for models exported facing sideways
 const MODEL_ROT = { balaclava: -90 };
 // Normal maps whose baked fabric grain was blurred in the file (Blender, dpp-render/refine_models.py: 3 and 6 px at 1024;
 // the longsleeve's was a 1 cm rib knit, wrong under any jersey). Ours keeps more of the fine knit scale on these.
-const MODEL_SOFT_NORMAL = ['crewneck', 'longsleeve'];
+const MODEL_SOFT_NORMAL = ['crewneck', 'crewneck-open', 'longsleeve'];
+// Open-neck variants (dpp-render/open_neck.py): the modelled crew rib, a rolled fold that read as a ring round the base of
+// a stand collar, is smoothed into the shoulder line. Used only under collars built in geometry; the plain crew keeps its rib.
+// Values are HPS fractions rescaled for the variant's lower top, so the piece calibrates to the same size as the original.
+const MODEL_OPEN = { crewneck: .9714, tee: .9682 }; // longsleeve: its rib is only in the (blurred) normal map, no variant needed
+const OPEN_COLLARS = ['mock', 'qzip', 'polo', 'rugby'];
 const HEAD_LIFT = .05; // model heads sit slightly above our dial so the hands clear inside the case
 // Garment meshes: per-design upload (garment.model asset id) or studio default at assets/models/<category>.glb
 const Models = {
   cache: new Map(), // key -> THREE.Object3D | null (null = not available); absent while loading
   pending: new Map(),
-  file(d) { const g = d.garment; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : d.category === 'pants' && g.pantStyle === 'slim' ? 'pants-slim' : d.category; },
+  file(d) { const g = d.garment; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : d.category === 'pants' && g.pantStyle === 'slim' ? 'pants-slim' : MODEL_OPEN[d.category] && OPEN_COLLARS.includes(g.collar) ? d.category + '-open' : d.category; },
   key(d) { return d.garment.model ? 'asset:' + d.garment.model : 'file:' + this.file(d); },
   peek(d) { return this.cache.get(this.key(d)); },
   load(d) {
@@ -1855,7 +1860,7 @@ const Studio = {
     let box = new THREE.Box3().setFromObject(obj), sz = box.getSize(new THREE.Vector3());
     // calibrate: HPS→hem equals the tech-pack body length, so prints land at true inches
     const pv = code => num((d.pom.rows.find(r => r.code === code) || {}).base);
-    const A = (d.category === 'socks' ? (pv('S2') || 7) + 1.5 : ((isTop(d.category) ? pomAt(d, 'A') : pv('A')) || fit.h * 10)) / 10, hpsFrac = num(g.modelHps) || (g.model ? .96 : (MODEL_CAL[d.category] || .96));
+    const A = (d.category === 'socks' ? (pv('S2') || 7) + 1.5 : ((isTop(d.category) ? pomAt(d, 'A') : pv('A')) || fit.h * 10)) / 10, hpsFrac = num(g.modelHps) || (g.model ? .96 : (Models.file(d).endsWith('-open') ? MODEL_OPEN[d.category] : MODEL_CAL[d.category] || .96));
     const s = d.category === 'socks' && !g.model ? ((pv('S1') || 9) / 10) / sz.z : A / (hpsFrac * sz.y); obj.scale.multiplyScalar(s); holder.updateMatrixWorld(true);
     box = new THREE.Box3().setFromObject(obj); const c = box.getCenter(new THREE.Vector3());
     obj.position.x -= c.x; obj.position.z -= c.z; const H = d.category === 'socks' ? box.max.y - box.min.y : A; obj.position.y += (-H / 2) - box.min.y; holder.updateMatrixWorld(true);
@@ -2381,7 +2386,11 @@ const Studio = {
       // softly rippled round the back, finished in a rolled double edge. Below the neck edge a skirt laps over the
       // body's neck rib and is laid on the body, so the crew rib never shows under the stand.
       // top edge: one smooth line tilting down from the back to the front (a neckline's own dips must not show through)
-      const yB = L.P(Math.PI).y + h, yF = L.P(0).y + h * .78, hA = a => Math.max(h * .6, lerp(yB, yF, (1 + Math.cos(a)) / 2) - L.P(a).y);
+      // On a scooped back (the tee's centre back sits ~0.6" under the side neck) a line started from the CB seat fell under
+      // the h×.6 floor just off centre back, and the hard max cut a V into the top edge there. The back of the line now
+      // starts no lower than the side neck level (the collar is cut taller at CB, as a real one is), and the floor blends in.
+      const sideY = (L.P(Math.PI / 2).y + L.P(Math.PI * 1.5).y) / 2, yB = Math.max(L.P(Math.PI).y + h, sideY + h * .8), yF = L.P(0).y + h * .78;
+      const smax = (x, y, k = .02) => (x + y + Math.sqrt((x - y) * (x - y) + k * k)) / 2, hA = a => smax(h * .6, lerp(yB, yF, (1 + Math.cos(a)) / 2) - L.P(a).y);
       const base = a => { const fr = Math.max(0, Math.cos(a)), lean = -.006 * (1 - fr * (zip ? 1 : .35)), H = hA(a); // most of the lean now comes from the forward tilt (STAND_SHEAR)
         const crease = u => .0011 * Math.sin(11 * a + 1.3 * Math.sin(3 * a)) * (1 - fr * .7) * THREE.MathUtils.smoothstep(u, H * .2, H); // soft vertical creases, stronger up top and round the back (kept faint: at .0026 the back read as crinkled card)
         // the stand grows out of the (smoothed) body: its base runs down to just under the surface (however far below the

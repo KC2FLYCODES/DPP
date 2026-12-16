@@ -161,6 +161,7 @@ Fabrics per category. Tops: jersey, heavyweight jersey, fleece, waffle, piqué, 
 - **Socks:** the knit follows the mockup's UVs (wales down the leg and along the foot) at 2.1 mm wales. The cuff is a 1×1 rib counted round each leg, and a linked seam runs across the top of the toe.
 
 The garment models live in `assets/models/` and are free Sketchfab models under CC BY 4.0. See [CREDITS.md](CREDITS.md); keep that file with the models.
+`tee-open.glb` and `crewneck-open.glb` are open-neck versions of the tee and crewneck, loaded only under a collar the studio builds (mock, quarter-zip, polo, rugby): the model's own crew rib is smoothed away there so the stand sits on a clean neckline. They are made in Blender by `dpp-render/open_neck.py` (tee: `--radial --lean`); rebuild them whenever the base model changes, then bump `MODEL_V` in script.js and the HPS values in `MODEL_OPEN`.
 To use your own (CLO, Marvelous, marketplace), go to 3D Studio → Piece → **Upload GLB**, or replace the file in `assets/models/` with one of the same name.
 
 ## Files

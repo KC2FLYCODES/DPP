@@ -23,7 +23,8 @@ Downloaded from Sketchfab under **Creative Commons Attribution 4.0** (CC BY 4.0,
 
 `watch-sport.glb` is the case only: the bracelet, dial, hands, glass and all brand marks were removed, the pose was baked, and the mesh was re-centred on the dial. DPP Studio draws its own dial, hands, crystal and straps on it.
 Further changes, December 2026, made in Blender:
-- `tee.glb`: simplified from 202k to 61k vertices.
+- `tee.glb`: its neck patch joined to the body, welded watertight and simplified from 202k to 65k vertices (the first pass on 14 December left small holes that showed round the neck).
+- `tee-open.glb` and `crewneck-open.glb` (new, derived from `tee.glb` and `crewneck.glb`, same authors and license): the modelled crew rib smoothed into the shoulder line, and on the crewneck the rib's inner fold cut away. Used only under collars DPP Studio builds itself (mock, quarter-zip, polo, rugby).
 - `hoodie.glb`: body surface smoothed and simplified from 133k to 74k vertices.
 - `crewneck.glb` and `longsleeve.glb`: color and emission textures removed, and normal maps blurred.
 - `balaclava.glb`: normal map removed.
