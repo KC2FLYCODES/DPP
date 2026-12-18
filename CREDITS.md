@@ -24,7 +24,15 @@ Downloaded from Sketchfab under **Creative Commons Attribution 4.0** (CC BY 4.0,
 `watch-sport.glb` is the case only: the bracelet, dial, hands, glass and all brand marks were removed, the pose was baked, and the mesh was re-centred on the dial. DPP Studio draws its own dial, hands, crystal and straps on it.
 Further changes, December 2026, made in Blender:
 - `tee.glb`: its neck patch joined to the body, welded watertight and simplified from 202k to 65k vertices (the first pass on 14 December left small holes that showed round the neck).
-- `tee-open.glb` and `crewneck-open.glb` (new, derived from `tee.glb` and `crewneck.glb`, same authors and license): the modelled crew rib smoothed into the shoulder line, and on the crewneck the rib's inner fold cut away. Used only under collars DPP Studio builds itself (mock, quarter-zip, polo, rugby).
+- `tee-open.glb` and `crewneck-open.glb` (new, derived from `tee.glb` and `crewneck.glb`, same authors and license): the modelled crew rib smoothed into the shoulder line, and on the crewneck the rib's inner fold cut away. Used only under collars DPP Studio builds itself (mock, quarter-zip, polo, rugby), and as the block for the jacket (varsity, bomber).
+
+## Watch arm
+| File | Model | Author | Source |
+|---|---|---|---|
+| `assets/models/watch-arm.glb` | Hand | Artec 3D | https://artec3d.com/3d-models/hand |
+
+"Hand" by Artec 3D (artec3d.com), licensed under Creative Commons Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/), per the license file shipped with the download (the web page lists CC BY 4.0).
+**Changes made** (Blender, `dpp-render/hand_build.py`, December 2026): mirrored from a right hand to a left hand, fingers and thumb re-posed to a relaxed watch-wearing pose, the flat wrist cap replaced with a modelled forearm, decimated from 800k to 26k triangles, and a 2048 px normal map baked from the posed high-resolution scan with procedural skin pores on the forearm.
 - `hoodie.glb`: body surface smoothed and simplified from 133k to 74k vertices.
 - `crewneck.glb` and `longsleeve.glb`: color and emission textures removed, and normal maps blurred.
 - `balaclava.glb`: normal map removed.
