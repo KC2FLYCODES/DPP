@@ -64,7 +64,13 @@ In 3D Studio, tops get **K · Trend presets**, **N · Collar & ribs**, **R · Ru
 - Collar, cuffs and waistband follow **Rib / trim** until set; **= Rib / = Body / = Sleeve** buttons hand a colour back to its default.
 - **How a polo / rugby collar is seated (Dec 2026):** the body's own crew neck is reshaped under the collar, the way a factory sews one on. The rib is lowered under the seam, the back neckline is eased up to meet it, the rib's inner layers are cut away, and a twill neck tape runs across the inside of the back. No shards or flaps show through the front opening, at any angle.
 - **Cuffs and hoops:** a cuff or tee hem band follows the sleeve's real hem edge, not a straight cut, and is knit in 1×1 rib by default. Hoops are counted up from the cuff, so a full band always meets it. Where a contrast sleeve or hoops change at a set-in armhole, a sewn seam with a topstitch row runs along it.
-- **Tech pack:** the style description, the Materials spec, the flats, and the POM (CL1–3, PL1–2, QZ1, VI1, RG1, ST1, HP1), BOM and construction rows are all written from these choices. Supplier and unit cost typed into those rows are kept.
+- **Tech pack:** the style description, the Materials spec, the flats, and the POM (CL1–3, PL1–2, QZ1, VI1, VN1, RG1, ST1, HP1), BOM and construction rows are all written from these choices. Supplier and unit cost typed into those rows are kept.
+- **Dec 18 2026 additions:** a true **V-neck** (rib band mitred at the point, opening in shadow), **T · Tipping** (one or two stripes knitted into the collar, cuff and hem rib, drawn per pixel so they stay sharp on the coarse mesh), a **Speckle fade · knit dégradé** body pattern (every stitch one colour or the other, single stitches thickening to solid; set the fade colour, where it starts and the stitch size), and four presets from Kendrick's references: Varsity V-neck, Heritage polo sweat, Chunky knit crew, Speckle fade knit.
+
+## Pants (Dec 18 2026)
+- **Style:** Jeans (straight leg, not fitted: thigh 12", knee 9", opening 8") or Sweatpants (elastic waist with drawcord through two eyelets, channel stitching, tapered leg into 3" 2x2 rib cuffs). Switching rewrites the fabric, POM and the trims in the BOM (rows with a supplier or cost typed in are left alone).
+- **Belt loops (jeans):** Classic 5-loop, Workwear 7-loop, and three DPP loops any jeans factory can run with standard operations: **DPP Gold bartack** (triple bartacks in #B98A4A), **Passion CB loop** (5/8" jacquard tape reading DON'T POSTPONE PASSION) and **Hourglass CB loop** (cut from the DPP hourglass template, gold edge-stitch). The model's crossed-strap centre back is replaced by a real loop on every option. The BOM adds the jacquard tape or the gold bartack thread as needed.
+- **Corduroy:** 8-wale and wide-wale, with the pile and channels shaded so the wale reads at any distance.
 
 ## Suppliers (06)
 An internal supplier database with vetting, lookup and a finder.

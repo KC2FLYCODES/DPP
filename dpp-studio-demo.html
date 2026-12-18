@@ -820,6 +820,7 @@ const uid = (p = '') => p + Math.random().toString(36).slice(2, 8) + Date.now().
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const sm01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; // smoothstep
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const today = () => new Date().toISOString().slice(0, 10);
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
@@ -951,7 +952,9 @@ const FABRICS = {
   mesh: { label: 'Athletic mesh · 160 gsm', gsm: 160, comp: '100% recycled polyester birdseye mesh', rough: .62, sheen: .2, bump: 1.2, knit: 'waffle', k: 3.4, for: 'top' },
   denim: { label: 'Rigid denim · 13.5 oz', gsm: 458, comp: '100% cotton, 3/1 right-hand twill, ring-spun', rough: .9, sheen: .12, bump: 1.4, weave: 'denim', tint: 1, k: 1.6, for: 'bottom' },
   twill: { label: 'Khaki chino twill · 9 oz', gsm: 305, comp: '100% cotton 2/1 twill, peached', rough: .82, sheen: .2, bump: .9, weave: 'twill', k: 1.8, for: 'bottom' },
-  cord: { label: 'Corduroy · 8-wale', gsm: 340, comp: '100% cotton corduroy, 8 wales / in', rough: .78, sheen: .75, bump: 3, weave: 'cord', k: .65, for: 'bottom' },
+  // corduroy: k sets true wale count (texture = 8 wales a tile, tile = 7k a world unit of 10 in → 5.6k wales an inch)
+  cord: { label: 'Corduroy · 8-wale', gsm: 340, comp: '100% cotton corduroy, 8 wales / in', rough: .9, sheen: .6, bump: 2.2, weave: 'cord', k: 1.43, for: 'bottom' },
+  cordwide: { label: 'Corduroy · wide wale', gsm: 400, comp: '100% cotton corduroy, 4.5 wales / in', rough: .9, sheen: .65, bump: 2.6, weave: 'cord', k: .8, for: 'bottom' },
   canvas: { label: 'Duck canvas · 12 oz', gsm: 407, comp: '100% cotton duck, plain weave', rough: .9, sheen: .1, bump: 1.2, weave: 'canvas', k: 2, for: 'bottom' },
   ripstop: { label: 'Cotton/nylon ripstop', gsm: 200, comp: '50% cotton / 50% nylon ripstop', rough: .7, sheen: .25, bump: .9, weave: 'ripstop', k: 1, for: 'bottom' },
   nylon: { label: 'Nylon taslan shell', gsm: 120, comp: '100% nylon taslan, DWR finish', rough: .42, sheen: .2, bump: .3, weave: 'nylon', k: 2, for: 'bottom' },
@@ -967,6 +970,19 @@ const FABRICS = {
   cableknit: { label: 'Chunky knit · 5 gg', gsm: 0, comp: '70% wool / 30% nylon, 5-gauge', rough: .97, sheen: .5, bump: 2.4, knit: 'rib', k: .6, for: 'acc' },
   sockknit: { label: 'Sock knit · 200 needle', gsm: 0, comp: '80% combed cotton / 17% nylon / 3% spandex', rough: .93, sheen: .7, bump: .9, knit: 'sock', for: 'socks' },
 };
+// Pants come in two styles on the one jeans model: 'jeans' (straight leg) and 'sweat' (tapered to a rib cuff, elastic waist).
+// Older designs saved 'straight' or 'slim': both are jeans now (DPP doesn't make a fitted jean).
+const pantStyle = g => g.pantStyle === 'sweat' ? 'sweat' : 'jeans';
+// Jeans belt loops. Standard options any jeans factory runs as-is; the DPP ones are recognisable details that still use only
+// standard operations: a contrast bartack, a jacquard tape cut to length, a loop cut from a template and edge-stitched.
+const LOOPS = {
+  classic: { label: 'Classic 5-loop', group: 'Standard', spec: 'Five belt loops, 3/8" finished, bartacked top and bottom.' },
+  work: { label: 'Workwear 7-loop', group: 'Standard', spec: 'Seven belt loops (two extra at the side seams), 3/8" finished, bartacked top and bottom.' },
+  gold: { label: 'DPP Gold bartack', group: 'DPP', spec: 'Five belt loops, 3/8" finished, each closed with a triple bartack in DPP Gold thread (#B98A4A) top and bottom.' },
+  passion: { label: 'Passion CB loop', group: 'DPP', spec: 'Five belt loops; the centre-back loop is 5/8" woven jacquard tape reading DON\'T POSTPONE PASSION, read top to bottom, bartacked in DPP Gold.' },
+  hourglass: { label: 'Hourglass CB loop', group: 'DPP', spec: 'Five belt loops; the centre-back loop is cut from the DPP hourglass template (3/4" at the ends, 1/2" at the waist), self fabric, edge-stitched, bartacked in DPP Gold.' },
+};
+const loopStyle = g => LOOPS[g.loops] ? g.loops : 'classic';
 const FITS = { boxy: { label: 'Boxy', w: 1.14, h: 2.5, drop: .14 }, regular: { label: 'Regular', w: 1.0, h: 2.72, drop: 0 }, oversized: { label: 'Oversized', w: 1.24, h: 2.82, drop: .26 } };
 // Tops construction. Collar, sleeve, cuff, waistband and stripe choices each carry their own colour and fabric.
 // The FW26 set: ringer and rugby collars, polos, quarter-zips, raglan baseball sleeves, hockey / varsity sleeve stripes.
@@ -977,8 +993,11 @@ const COLLARS = {
   rugby: { label: 'Rugby · woven collar, 2-button placket', seg: 'Rugby' },
   henley: { label: 'Henley · 3-button placket', seg: 'Henley' },
   qzip: { label: 'Quarter-zip · stand collar', seg: '¼ zip' },
-  vinsert: { label: 'V-insert · jersey', seg: 'V' },
+  vinsert: { label: 'V-insert · jersey', seg: 'V-insert' },
+  vneck: { label: 'V-neck · rib band (varsity)', seg: 'V-neck' },
 };
+// Tipping: stripes knitted into the collar, cuff and hem rib (varsity / cricket). Drawn per pixel in the zone shader.
+const TIPPING = { '': 'None', '1': 'One stripe', '2': 'Two stripes' };
 const TRIM_FABS = {
   rib1: { label: '1×1 rib', comp: '1×1 rib, 95% cotton / 5% spandex', rib: 1 },
   rib2: { label: '2×2 rib · heavy', comp: '2×2 rib, 95% cotton / 5% spandex, 320 gsm', rib: 1 },
@@ -987,7 +1006,7 @@ const TRIM_FABS = {
   self: { label: 'Self fabric', comp: 'Body fabric', rib: 0 },
 };
 const SLEEVE_STYLES = { setin: 'Set-in', raglan: 'Raglan' };
-const CONSTRUCTION_KEYS = ['collar', 'collarFab', 'collarColor', 'placketColor', 'btnColor', 'zipFinish', 'sleeveStyle', 'sleeveFab', 'cuffColor', 'cuffFab', 'hemColor', 'hoodColor', 'slvStripes', 'slvStripeCol', 'slvStripePos', 'hoops', 'hoopCol', 'hoopW'];
+const CONSTRUCTION_KEYS = ['collar', 'collarFab', 'collarColor', 'placketColor', 'btnColor', 'zipFinish', 'sleeveStyle', 'sleeveFab', 'cuffColor', 'cuffFab', 'hemColor', 'hoodColor', 'slvStripes', 'slvStripeCol', 'slvStripePos', 'hoops', 'hoopCol', 'hoopW', 'tipping', 'tipColor'];
 const STAND_SHEAR = .26, FOLD_SHEAR = .14; // forward lean of built collars (the neck tilts ~15° forward): stands, folded polo / rugby collars
 const COLLAR_CLIP = .19; // stand collars (mock, ¼ zip): width of the band past the neckline where the body's own rib texture is erased
 const ZIPS = { nickel: { label: 'Nickel', c: '#c9c7c1', r: .3 }, gunmetal: { label: 'Gunmetal', c: '#4b4c50', r: .35 }, brass: { label: 'Brass', c: '#c9a24a', r: .3 }, black: { label: 'Matte black', c: '#1c1c1e', r: .55 } };
@@ -1000,6 +1019,11 @@ const TOP_PRESETS = [
   ['Raglan baseball', { collar: 'crew', sleeveStyle: 'raglan', sleeveColor: '#14172B', sleeveColorR: '', collarColor: '#14172B', cuffColor: '#14172B', hoops: '', slvStripes: 0 }, 'longsleeve'],
   ['Hockey jersey', { collar: 'vinsert', collarColor: '#B98A4A', fabric: 'mesh', slvStripes: 2, slvStripeCol: '#B98A4A', slvStripePos: 'elbow', hoops: '', fit: 'oversized', sleeveStyle: 'setin' }, 'longsleeve'],
   ['Football jersey', { collar: 'vinsert', collarColor: '#14172B', sleeveColor: '#14172B', sleeveColorR: '', fabric: 'mesh', slvStripes: 3, slvStripeCol: '#EEF1F9', slvStripePos: 'cuff', hoops: '', fit: 'oversized', sleeveStyle: 'setin' }, 'tee'],
+  // Dec 2026 references: varsity V-neck sweat with tipped rib, heritage polo sweat, chunky knit crew, knitted speckle fade
+  ['Varsity V-neck', { collar: 'vneck', collarFab: 'rib2', collarColor: '#EEE9DC', cuffColor: '#EEE9DC', hemColor: '#EEE9DC', cuffFab: 'rib2', tipping: '2', tipColor: '#1F4A3A', color: '#EEE9DC', hoops: '', slvStripes: 0, fit: 'oversized', sleeveStyle: 'setin' }, 'crewneck'],
+  ['Heritage polo sweat', { collar: 'polo', collarFab: 'flatknit', collarColor: '#1F4A3A', placketColor: '#EEE9DC', cuffColor: '#1F4A3A', hemColor: '#1F4A3A', cuffFab: 'rib2', tipping: '', color: '#EEE9DC', slvStripes: 2, slvStripeCol: '#1F4A3A', slvStripePos: 'elbow', hoops: '', fit: 'boxy', sleeveStyle: 'setin' }, 'crewneck'],
+  ['Chunky knit crew', { collar: 'crew', collarFab: 'rib2', collarColor: '', cuffFab: 'rib2', cuffColor: '', hemColor: '', tipping: '', hoops: '', slvStripes: 0, fit: 'oversized', sleeveStyle: 'setin' }, 'crewneck'],
+  ['Speckle fade knit', { collar: 'crew', collarFab: 'rib2', cuffFab: 'rib2', pattern: 'fade', fadeColor: '#14172B', fadeAt: .3, color: '#E4E2DD', tipping: '', hoops: '', slvStripes: 0, fit: 'oversized', sleeveStyle: 'setin' }, 'crewneck'],
 ];
 // Effective construction spec for a top, with defaults for designs made before these fields existed.
 function topSpec(d) {
@@ -1017,6 +1041,7 @@ function topSpec(d) {
     hemCol: g.hemColor || trim, hoodCol: collar === 'hood' ? g.hoodColor || g.color : '',
     stripes: clamp(Math.round(num(g.slvStripes)), 0, 3), stripeCol: g.slvStripeCol || '#B98A4A', stripePos: g.slvStripePos === 'cuff' ? 'cuff' : 'elbow',
     hoops: g.hoops === 'body' || g.hoops === 'all' ? g.hoops : '', hoopCol: g.hoopCol || '#14172B', hoopW: clamp(num(g.hoopW) || 3, 1, 8),
+    tip: collar === 'hood' ? 0 : clamp(Math.round(num(g.tipping)), 0, 2), tipCol: g.tipColor || '#14172B', vDepth: 4.25,
     placketLen: collar === 'polo' ? 6 : collar === 'rugby' ? 5 : collar === 'henley' ? 5.5 : 0, placketW: collar === 'henley' ? 1 : 1.25,
     buttons: collar === 'rugby' ? 2 : collar === 'polo' || collar === 'henley' ? 3 : 0, zipLen: 8,
     standH: collar === 'mock' ? 1.5 : collar === 'qzip' ? 2.25 : collar === 'polo' ? .9 : collar === 'rugby' ? 1 : 0,
@@ -1041,7 +1066,11 @@ const MOVEMENTS = ['Miyota 2035 · quartz', 'Miyota 8215 · automatic', 'Miyota 
    ========================================================================= */
 const TOPS = ['tee', 'longsleeve', 'crewneck', 'hoodie'], BOTTOMS = ['pants', 'shorts', 'boxers'];
 const isTop = c => TOPS.includes(c), isBottom = c => BOTTOMS.includes(c);
-const PATTERNS = { solid: 'Solid', plaid: 'Plaid / tartan', gingham: 'Gingham check', pinstripe: 'Pinstripe', camo: 'Woodland camo' };
+const PATTERNS = { solid: 'Solid', plaid: 'Plaid / tartan', gingham: 'Gingham check', pinstripe: 'Pinstripe', camo: 'Woodland camo', fade: 'Speckle fade · knit dégradé' };
+// Woven/printed patterns are textures; the speckle fade is drawn in the fabric shader (fabricFX), so it has no map.
+const patSurf = g => g.pattern && g.pattern !== 'solid' && g.pattern !== 'fade' && PATTERNS[g.pattern] ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null;
+// Speckle fade (knit dégradé): the body colour breaks into single stitches of the fade colour, then clusters, then solid at the hem.
+const fadeSpec = g => g.pattern === 'fade' ? { col: g.fadeColor || '#14172B', at: clamp(num(g.fadeAt) || .3, .05, .9), sc: num(g.plaidScale) || 1 } : null;
 const ACCESSORIES = ['scarf', 'balaclava', 'duffle', 'satchel'], isAcc = c => ACCESSORIES.includes(c), isBag = c => c === 'duffle' || c === 'satchel';
 function bottomsPOM(cat) {
   if (cat === 'satchel') return { unit: 'in', sizes: ['ONE'], base: 'ONE', rows: [
@@ -1068,7 +1097,7 @@ function bottomsPOM(cat) {
   const S = cat === 'boxers' ? ['S', 'M', 'L', 'XL', '2XL'] : ['28', '30', '32', '34', '36', '38'], base = cat === 'boxers' ? 'M' : '32';
   const g = cat === 'boxers' ? 1 : .5; // waist grade per size step
   const rows = {
-    pants: [['A', 'Outseam, waist top to hem', .5, 41, .25], ['W1', 'Waist ½, relaxed', .25, 16, g], ['H1', 'Hip ½, 7" below waist', .5, 21.5, g], ['R1', 'Front rise incl. waistband', .25, 11.5, .125], ['R2', 'Back rise incl. waistband', .25, 15, .125], ['T1', 'Thigh ½, 1" below crotch', .25, 13, .375], ['K1', 'Knee ½, 14" below crotch', .25, 10.5, .25], ['O1', 'Leg opening ½', .25, 9, .25], ['I1', 'Inseam', .5, 30, 0], ['WB1', 'Waistband height', .0625, 1.5, 0]],
+    pants: [['A', 'Outseam, waist top to hem', .5, 41, .25], ['W1', 'Waist ½, relaxed', .25, 16, g], ['H1', 'Hip ½, 7" below waist', .5, 21.5, g], ['R1', 'Front rise incl. waistband', .25, 11.5, .125], ['R2', 'Back rise incl. waistband', .25, 15, .125], ['T1', 'Thigh ½, 1" below crotch', .25, 12, .375], ['K1', 'Knee ½, 14" below crotch', .25, 9, .25], ['O1', 'Leg opening ½', .25, 8, .25], ['I1', 'Inseam', .5, 30, 0], ['WB1', 'Waistband height', .0625, 1.5, 0]],
     shorts: [['A', 'Outseam, waist top to hem', .25, 20, .25], ['W1', 'Waist ½, relaxed', .25, 16, g], ['H1', 'Hip ½', .5, 22, g], ['R1', 'Front rise incl. waistband', .25, 12, .125], ['R2', 'Back rise incl. waistband', .25, 15, .125], ['T1', 'Thigh ½, 1" below crotch', .25, 14, .375], ['O1', 'Leg opening ½', .25, 13, .25], ['I1', 'Inseam', .25, 7, 0], ['WB1', 'Waistband height', .0625, 1.75, 0]],
     boxers: [['A', 'Side length, waist top to hem', .25, 12, .25], ['W1', 'Waist ½, relaxed', .25, 14.5, 1], ['H1', 'Hip ½', .5, 20, 1], ['R1', 'Front rise', .25, 10.5, .25], ['R2', 'Back rise', .25, 13, .25], ['I1', 'Inseam', .125, 4.5, 0], ['O1', 'Leg opening ½', .25, 12, .5], ['WB1', 'Elastic waistband height', .0625, 1.5, 0]],
   }[cat];
@@ -1117,6 +1146,36 @@ function bottomsBOM(cat) {
     row({ component: 'Hang tag', material: 'Uncoated 400 gsm board', supplier: '', spec: 'Style no., size, barcode', qty: 1, uom: 'pc', cost: 0 }),
     row({ component: 'Polybag', material: 'Recycled LDPE, suffocation warning', supplier: '', spec: 'Size sticker', qty: 1, uom: 'pc', cost: 0 }),
   ];
+}
+// Switching a pant's style swaps what the style decides: a fabric that belongs to the other style, the leg measurements
+// (thigh, knee, opening, inseam) and the style's own trims in the BOM. Rows the designer added, priced or sourced stay.
+function applyPantStyle(d) {
+  const g = d.garment, sweat = pantStyle(g) === 'sweat', P = d.pom?.rows || [];
+  if (sweat && FABRICS[g.fabric]?.weave) g.fabric = 'fleece';
+  else if (!sweat && !FABRICS[g.fabric]?.weave) g.fabric = 'denim';
+  const set = (code, v, desc) => { const r = P.find(r => r.code === code); if (r) { r.base = v; if (desc) r.desc = desc; } };
+  set('T1', sweat ? 12.5 : 12); set('K1', sweat ? 9.5 : 9); set('O1', sweat ? 4.75 : 8, sweat ? 'Cuff ½, relaxed' : 'Leg opening ½'); set('I1', sweat ? 29 : 30);
+  if (!Array.isArray(d.bom)) return;
+  const mine = r => !r.supplier && !num(r.cost), JEANS = ['Fly zipper', 'Shank button', 'Rivets', 'Waistband interlining'], SWEAT = ['Waistband elastic', 'Drawcord', 'Eyelets', 'Rib cuff'];
+  const drop = sweat ? JEANS : SWEAT, at = d.bom.findIndex(r => drop.includes(r.component));
+  d.bom = d.bom.filter(r => !(drop.includes(r.component) && mine(r)));
+  const shell = d.bom.find(r => r.component === 'Shell fabric'); if (shell && mine(shell)) { const f = FABRICS[g.fabric]; shell.material = f ? f.comp : shell.material; shell.qty = sweat ? 1.4 : 1.6; }
+  const add = (sweat ? [
+    row({ component: 'Waistband elastic', material: 'Knitted elastic, 1 3/4" wide', supplier: '', spec: 'Encased; cut 85% of waist relaxed', qty: .9, uom: 'yd', cost: 0 }),
+    row({ component: 'Drawcord', material: 'Round cotton cord, 1/4"', supplier: '', spec: 'Tonal; tipped ends', qty: 1.5, uom: 'yd', cost: 0 }),
+    row({ component: 'Eyelets', material: 'Metal grommet, 8 mm', supplier: '', spec: 'Waistband CF, 1 1/4" apart, fused behind', qty: 2, uom: 'pc', cost: 0 }),
+    row({ component: 'Rib cuff', material: '2x2 rib, cotton / 5% spandex', supplier: '', spec: '3" finished, cut 80% of leg opening', qty: .15, uom: 'yd', cost: 0 }),
+  ] : presetBOM('pants').filter(r => JEANS.includes(r.component))).filter(r => !d.bom.some(b => b.component === r.component));
+  d.bom.splice(at < 0 ? Math.min(2, d.bom.length) : Math.min(at, d.bom.length), 0, ...add);
+}
+// Belt-loop trims in the BOM: the jacquard tape for the Passion loop, DPP Gold bartack thread for the DPP loops.
+function syncLoopBOM(d) {
+  if (d.category !== 'pants' || !Array.isArray(d.bom)) return;
+  const k = loopStyle(d.garment), jeans = pantStyle(d.garment) === 'jeans', mine = r => !r.supplier && !num(r.cost);
+  const want = { 'Jacquard loop tape': jeans && k === 'passion', 'Bartack thread, DPP Gold': jeans && LOOPS[k].group === 'DPP' && k !== 'classic' };
+  const make = { 'Jacquard loop tape': () => row({ component: 'Jacquard loop tape', material: 'Woven jacquard tape, 5/8", polyester', supplier: '', spec: "DON'T POSTPONE PASSION in DPP Gold on DPP Ink, reads top to bottom; CB loop only", qty: .1, uom: 'yd', cost: 0 }),
+    'Bartack thread, DPP Gold': () => row({ component: 'Bartack thread, DPP Gold', material: 'Tex 70 core-spun poly', supplier: '', spec: 'Pantone match to #B98A4A; loop bartacks only', qty: 1, uom: 'cone', cost: 0 }) };
+  Object.keys(want).forEach(c => { const i = d.bom.findIndex(r => r.component === c); if (want[c] && i < 0) { const t = d.bom.findIndex(r => r.component === 'Thread'); d.bom.splice(t < 0 ? d.bom.length : t + 1, 0, make[c]()); } else if (!want[c] && i >= 0 && mine(d.bom[i])) d.bom.splice(i, 1); });
 }
 function bottomsConstruction(cat) {
   if (cat === 'satchel') return [row({ area: 'Body', method: 'Turned construction, rounded corners, side gussets', spi: '8', notes: 'Bound inside seams.' }), row({ area: 'Flap', method: 'Faced, single-needle topstitch 1/4 in from edge', spi: '8', notes: 'Gold thread line across flap.' }), row({ area: 'Front pocket', method: 'Patch pocket with #5 coil zip', spi: '8', notes: '' }), row({ area: 'Strap anchors', method: 'Webbing tabs bar-tacked through D-rings', spi: '', notes: 'Load-bearing; box-X stitch.' }), row({ area: 'Strap', method: 'Webbing with slider, folded + bar-tacked ends', spi: '', notes: 'Adjustable to 48 in.' }), row({ area: 'Logo', method: 'Heat transfer (rubberized) on flap', spi: '', notes: 'Wash test before bulk.' })];
@@ -1387,7 +1446,7 @@ const HEAD_LIFT = .05; // model heads sit slightly above our dial so the hands c
 const Models = {
   cache: new Map(), // key -> THREE.Object3D | null (null = not available); absent while loading
   pending: new Map(),
-  file(d) { const g = d.garment; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : d.category === 'pants' && g.pantStyle === 'slim' ? 'pants-slim' : MODEL_OPEN[d.category] && OPEN_COLLARS.includes(g.collar) ? d.category + '-open' : d.category; },
+  file(d) { const g = d.garment; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : MODEL_OPEN[d.category] && OPEN_COLLARS.includes(g.collar) ? d.category + '-open' : d.category; },
   key(d) { return d.garment.model ? 'asset:' + d.garment.model : 'file:' + this.file(d); },
   peek(d) { return this.cache.get(this.key(d)); },
   load(d) {
@@ -1433,6 +1492,10 @@ async function openDesign(id, view = 'studio') {
   await saveNow(); Cloud.flush();
   S.current = S.designs.find(d => d.id === id) || null;
   if (S.current) await Cloud.ensureMedia(S.current);
+  if (S.current?.category === 'pants') { // Dec 2026: the jean cut moved from relaxed to straight. Legs still on the untouched old defaults take the new ones.
+    const P = S.current.pom?.rows || [], at = c => num(P.find(r => r.code === c)?.base);
+    if (pantStyle(S.current.garment) === 'jeans' && at('T1') === 13 && at('K1') === 10.5 && at('O1') === 9) { [['T1', 12], ['K1', 9], ['O1', 8]].forEach(([c, v]) => { P.find(r => r.code === c).base = v; }); touch(); }
+  }
   if (S.current?.fonts?.length) await Fonts.ensure(S.current);
   Notes.open = null; Notes.setMode(false); Cloud.banner(null);
   Art.reset(); renderCtx(); go(view); Presence.beat();
@@ -1618,6 +1681,10 @@ function topFlatOver(d, side, stroke) {
   const btn = (y, r = 4) => `<circle cx="200" cy="${y}" r="${r}" fill="${T.btn}" stroke="${stroke}" stroke-width=".8"/>`;
   if (T.collar === 'crew' || T.collar === 'henley' || T.collar === 'vinsert') s += `<path d="${front ? 'M150 43 Q200 118 250 43 L242 40 Q200 100 158 40 Z' : 'M150 43 Q200 66 250 43 L242 40 Q200 54 158 40 Z'}" fill="${cc}" stroke="${stroke}" stroke-width=".9"/>`;
   if (T.collar === 'vinsert' && front) s += `<path d="M176 86 L200 ${86 + 4.25 * ppi * .6} L224 86 Q200 94 176 86Z" fill="${cc}" stroke="${stroke}" stroke-width="1"/>`;
+  if (T.collar === 'vneck') { // the V opening with its rib band (and tipping); back view keeps the crew band
+    if (!front) s += `<path d="M150 43 Q200 66 250 43 L242 40 Q200 54 158 40 Z" fill="${cc}" stroke="${stroke}" stroke-width=".9"/>`;
+    else { const ay = 43 + T.vDepth * ppi * .9, bw = 13; s += `<path d="M150 43 L200 ${ay} L250 43 L242 40 L200 ${ay - bw * 1.25} L158 40 Z" fill="${cc}" stroke="${stroke}" stroke-width=".9"/><path d="M158 40 L200 ${ay - bw * 1.25} L242 40 Q200 34 158 40Z" fill="${shade(g.color, -.55)}" stroke="${stroke}" stroke-width=".8"/>`;
+      if (T.tip) [.36, .64].slice(0, T.tip === 2 ? 2 : 1).forEach((f, i, a) => { const k = a.length === 1 ? .5 : f, ox = 8 * k, oy = bw * 1.25 * k; s += `<path d="M${150 + ox} ${43 - 3 * k} L200 ${ay - oy} L${250 - ox} ${43 - 3 * k}" fill="none" stroke="${T.tipCol}" stroke-width="2.2"/>`; }); } }
   if (T.collar === 'mock' || T.collar === 'qzip') { const h = T.standH * ppi; s += front ? `<path d="M154 42 Q200 ${T.collar === 'qzip' ? 70 : 52} 246 42 L242 ${42 - h} Q200 ${36 - h} 158 ${42 - h} Z" fill="${cc}" stroke="${stroke}" stroke-width="1.3"/>` : `<path d="M154 42 Q200 50 246 42 L242 ${42 - h} Q200 ${36 - h} 158 ${42 - h} Z" fill="${cc}" stroke="${stroke}" stroke-width="1.3"/>`;
     if (T.collar === 'qzip' && front) { const y0 = 42 - h + 3, y1 = 68 + T.zipLen * ppi; s += `<path d="M200 ${y0} V${y1}" stroke="${ZIPS[T.zip].c}" stroke-width="5"/><path d="M200 ${y0} V${y1}" stroke="${stroke}" stroke-width="5" stroke-dasharray="1 1.6" stroke-opacity=".6"/><rect x="195" y="${y0 + 2}" width="10" height="13" rx="2" fill="${ZIPS[T.zip].c}" stroke="${stroke}" stroke-width=".8"/><rect x="197" y="${y0 + 14}" width="6" height="14" rx="2" fill="${ZIPS[T.zip].c}" stroke="${stroke}" stroke-width=".8"/>`; } }
   if (T.placketLen && front) { const w = T.placketW * ppi, y0 = 70, y1 = y0 + T.placketLen * ppi * .8; s += `<rect x="${200 - w / 2}" y="${y0}" width="${w}" height="${y1 - y0}" fill="${T.placketCol}" stroke="${stroke}" stroke-width="1.1"/><path d="M${200 - w / 2 + 2} ${y1 - 4} H${200 + w / 2 - 2}" stroke="${stroke}" stroke-width=".8" stroke-dasharray="2 2"/>`; for (let k = 0; k < T.buttons; k++) s += btn(y0 + (y1 - y0) * (k + .6) / (T.buttons + .3), T.collar === 'rugby' ? 4.6 : 3.8); }
@@ -1858,7 +1925,8 @@ const TEX = {
         const n = Math.random() * 16 - 8; let v = 128;
         if (kind === 'twill') v = 128 + 70 * Math.sin(((i + y) % 6) / 6 * Math.PI * 2) + n;
         else if (kind === 'denim') v = 128 + 80 * Math.sin(((i + y * 1.0) % 8) / 8 * Math.PI * 2) * (.75 + col[i] * .25) + (row[y] - .5) * 40 + n;
-        else if (kind === 'cord') { const w = (i % 32) / 32; v = 40 + 200 * Math.pow(Math.sin(w * Math.PI), .6) + n * 1.5; }
+        else if (kind === 'cord') { // cut-pile wales: a full rounded crown of pile, a narrow sharp channel where the pile was cut, fibre streaks along each wale
+          const w = (i % 32) / 32, crown = Math.pow(Math.sin(w * Math.PI), .32), wi = (i >> 5) & 7; v = 22 + 205 * crown + crown * ((col[i] - .5) * 34 + n * 1.3 + ((wi * 37 % 11) / 11 - .5) * 14); }
         else if (kind === 'canvas') v = 128 + 70 * ((((i >> 2) + (y >> 2)) & 1) ? 1 : -1) * Math.sin((i % 4) / 4 * Math.PI) + n;
         else if (kind === 'ripstop') v = 128 + 35 * ((((i >> 1) + (y >> 1)) & 1) ? 1 : -1) + ((i % 48 < 3 || y % 48 < 3) ? 90 : 0) + n;
         else if (kind === 'nylon') v = 128 + n * .5 + 10 * Math.sin(y / 2);
@@ -2358,11 +2426,15 @@ function fabricFX(mat, o) {
   const U = { uTile: { value: o.tile }, uFin: { value: FIN_CODE[o.finish] || 0 }, uDis: { value: o.distress === 'heavy' ? 2 : o.distress === 'light' ? 1 : 0 }, uSeed: { value: o.seed || 0 }, uCat: { value: o.cat }, uWoven: { value: o.woven ? 1 : 0 },
     uBleach: { value: new THREE.Color(o.bleach) }, uThread: { value: new THREE.Color('#ebe7dc') }, uBoxMin: { value: o.box.min.clone() }, uBoxMax: { value: o.box.max.clone() } };
   if (o.edge) mat.defines = { ...(mat.defines || {}), FAB_EDGE: '' };
-  addPatch(mat, 'fab' + (o.edge ? 'E' : '') + (o.uv ? 'U' : ''), sh => { // o.uv: the mesh has real UVs, so the knit relief follows them instead of being projected
+  const cord = o.cord && !o.uv; if (cord) mat.defines = { ...(mat.defines || {}), FAB_CORD: '' }; // corduroy: channels read darker than the pile, so the wale shows at any distance (mipmaps average it, never alias)
+  if (o.fade) { mat.defines = { ...(mat.defines || {}), FAB_FADE: '' }; Object.assign(U, { uFadeC: { value: new THREE.Color(o.fade.col) }, uFadeAt: { value: o.fade.at }, uFadeSc: { value: o.fade.sc } }); }
+  addPatch(mat, 'fab' + (o.edge ? 'E' : '') + (o.uv ? 'U' : '') + (cord ? 'C' : '') + (o.fade ? 'F' : ''), sh => { // o.uv: the mesh has real UVs, so the knit relief follows them instead of being projected
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP; varying vec3 vFN; varying float vEdge;\n#ifdef FAB_EDGE\nattribute float aEdge;\n#endif')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFP = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * objectNormal);\n#ifdef FAB_EDGE\nvEdge = aEdge;\n#else\nvEdge = 1.0;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP; varying vec3 vFN; varying float vEdge; uniform float uTile, uFin, uDis, uSeed, uCat, uWoven; uniform vec3 uBleach, uThread, uBoxMin, uBoxMax;' + GLSL_NOISE)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP; varying vec3 vFN; varying float vEdge; uniform float uTile, uFin, uDis, uSeed, uCat, uWoven; uniform vec3 uBleach, uThread, uBoxMin, uBoxMax;\n#ifdef FAB_FADE\nuniform vec3 uFadeC; uniform float uFadeAt, uFadeSc; float gFade = 0.;\n#endif\n' + GLSL_NOISE)
+      // the sheen layer is tinted from the body colour: over fade-colour stitches it would wash them out to grey
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#if defined(FAB_FADE) && defined(USE_SHEEN)\nmaterial.sheenColor *= mix(vec3(1.), uFadeC / max(max(uFadeC.r, uFadeC.g), max(uFadeC.b, .05)) * .35, gFade);\n#endif')
       // The relief fades out as its texels shrink below the pixel (3 → 8 texels a pixel): a stitch pattern finer than about
       // 2 px only aliases, and the bump turned that into blotches that read as stucco. Up close the stitches come back.
       .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment.replace(/vec2 dHdxy_fwd\(\) \{[\s\S]*?return vec2\( dBx, dBy \);\s*\}/, o.uv ? `
@@ -2388,6 +2460,28 @@ function fabricFX(mat, o) {
           k += pow(1. - abs(snoise(vec3(vFP.x * 1.4, vFP.y * 24., vFP.z * 1.4) + uSeed)), 10.) * smoothstep(.64, .72, b0.y) * (1. - smoothstep(.8, .86, b0.y)) * smoothstep(.04, .1, ax) * (1. - smoothstep(.22, .3, ax)) * fr * .5;
         }
         vec3 col = mix(diffuseColor.rgb, uBleach, clamp(k, 0., .95));
+        #ifdef FAB_CORD
+        col *= mix(.72, 1.05, smoothstep(.1, .72, triH(vFP)));
+        #endif
+        #ifdef FAB_FADE
+        { // speckle fade, knitted: every stitch is one colour or the other (a jacquard has no in-between), the share of
+          // fade-colour stitches rising from the start line to solid at the hem; low-frequency noise clusters them like
+          // carried yarn. Stitches are drawn as the knit V (two slanted loops) on the surface's facing plane, ~4.5 / in.
+          vec3 bn = clamp((vFP - uBoxMin) / max(uBoxMax - uBoxMin, vec3(1e-3)), 0., 1.);
+          float t = smoothstep(uFadeAt, mix(uFadeAt, 1., .7), 1. - bn.y); // solid for the last ~third, as knitted fades run
+          vec3 an = abs(normalize(vFN)); vec2 q = an.z >= an.x ? vFP.xy : vFP.zy;
+          vec2 sp = q * vec2(45., 58.) / uFadeSc, id = floor(sp), f = fract(sp) - .5;
+          float h = fract(sin(dot(id + uSeed * 7.13, vec2(12.9898, 78.233))) * 43758.5453);
+          float cl = (fbm(vec3(q * 2.6, uSeed)) - .5) * .9 * (1. - abs(2. * t - 1.));
+          float p = clamp(t + cl, 0., 1.), m = step(h, p);
+          vec2 g2 = vec2(abs(f.x) - .22, f.y + .02); float ca = .93, sa = .36; g2 = vec2(ca * g2.x - sa * g2.y, sa * g2.x + ca * g2.y); // abs(f.x) mirrors it: the two loops lean in to a V
+          float dl = length(g2 / vec2(.2, .46)), aa = fwidth(dl) + 1e-4, stitch = 1. - smoothstep(1. - aa, 1. + aa, dl);
+          float lod = smoothstep(.3, .75, max(length(fwidth(sp)), 1e-4)); // stitches under ~2 px: show their average, never shimmer
+          vec3 tint = clamp(col / max(diffuseColor.rgb, vec3(.03)), 0., 1.6);
+          gFade = mix(m, p, lod); col = mix(col, uFadeC * tint, gFade);
+          col = mix(col * mix(.8, 1.04, stitch) + stitch * .014, col, lod); // the gaps between loops shade; the loops catch a little light, so dark stitches read too
+        }
+        #endif
         if (uWoven < .5) col *= 1. + (fbm(vFP * 9. + uSeed) - .5) * .045; // knits: the faint cloudiness of real yarn (slub, uneven take-up), ~1 in across
         if (uFin == 4.) col = mix(col, vec3(dot(col, vec3(.333))), .2);
         if (uDis > .5) {
@@ -2646,7 +2740,7 @@ const Studio = {
   buildFromModel(d, gltfScene) {
     const g = d.garment, fit = FITS[g.fit] || FITS.boxy;
     const fin = g.finish || 'none', dis = g.distress || 'none', washed = fin !== 'none' || dis !== 'none';
-    const surf = g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null; // washes + distress run in the fabric shader
+    const surf = patSurf(g); // washes + distress run in the fabric shader
     const obj = SkeletonUtils.clone(gltfScene); obj.rotation.y = (num(g.modelRot) || (g.model ? 0 : MODEL_ROT[Models.file(d)] || 0)) * Math.PI / 180;
     // bake rigged (skinned) meshes into static geometry so measuring, decals and the waist trace see the posed shape
     obj.updateMatrixWorld(true); { const sk = []; obj.traverse(o => { if (o.isSkinnedMesh) sk.push(o); }); sk.forEach(o => { const geo = o.geometry.clone(), p = geo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); p.setXYZ(i, v.x, v.y, v.z); } geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight'); geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere(); const m = new THREE.Mesh(geo, o.material); m.name = o.name; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); o.parent.add(m); o.parent.remove(m === o ? null : o); }); }
@@ -2662,9 +2756,10 @@ const Studio = {
     box = new THREE.Box3().setFromObject(obj); const c = box.getCenter(new THREE.Vector3());
     obj.position.x -= c.x; obj.position.z -= c.z; const H = d.category === 'socks' ? box.max.y - box.min.y : A; obj.position.y += (-H / 2) - box.min.y; holder.updateMatrixWorld(true);
     box = new THREE.Box3().setFromObject(obj);
+    let legs = null; if (d.category === 'pants' && !g.model) { try { legs = this.shapeLegs(d, obj, box); } catch (e) { console.error('[pants] legs', e); } holder.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(obj); }
     let biggest = null, most = -1; this.modelMeshes = [];
     const fab = FABRICS[g.fabric] || FABRICS.jersey, L = lum(g.color);
-    const fx = { tile: (fab.weave ? 7 : 5) * (fab.k || 1), finish: fin, distress: dis, seed: [...String(d.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) / 97, cat: isTop(d.category) ? 0 : isBottom(d.category) ? 1 : 2, woven: !!fab.weave, box,
+    const fx = { tile: (fab.weave ? 7 : 5) * (fab.k || 1), finish: fin, distress: dis, seed: [...String(d.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) / 97, cat: isTop(d.category) ? 0 : isBottom(d.category) ? 1 : 2, woven: !!fab.weave, cord: fab.weave === 'cord', fade: fadeSpec(g), box,
       bleach: fin === 'bleach' && L < .35 ? '#c47e56' : fin === 'acid' || fin === 'stone' ? '#ced0d4' : L > .8 ? '#bdb8ac' : '#eeece6' }; // light garments wear darker (grime), not lighter
     if (dis !== 'none') { const ms = []; obj.traverse(o => { if (o.isMesh) ms.push(o); }); edgeDistance(ms, .14); } // fray band ≈ 1.4 in
     obj.traverse(o => {
@@ -2686,6 +2781,8 @@ const Studio = {
     this.waist = null;
     if (d.category === 'shorts' && !g.model) this.splitDrawcord(d, box);
     if (isBottom(d.category)) { this.openWaist(box); let W = this.traceWaist(box); if (W && this.cutInside(W, box)) W = this.traceWaist(box) || W; this.waist = W; }
+    if (d.category === 'pants' && !g.model && pantStyle(g) === 'sweat') { try { this.addSweatDetails(d, box, legs, fx); } catch (e) { console.error('[pants] sweat details', e); } }
+    if (d.category === 'pants' && !g.model && pantStyle(g) === 'jeans' && this.waist) { try { this.addLoops(d, fx); } catch (e) { console.error('[pants] loops', e); } }
     this.P = { w: (box.max.x - box.min.x) / 4, d: box.max.z, h: H, rise: 0, neckR: .34, side: d.category === 'socks' }; // socks: logos on the outer side of each leg
     this.fitInfo = null;
     if (isTop(d.category) && d.category !== 'scarf') {
@@ -2730,8 +2827,8 @@ const Studio = {
   constructZones(d) {
     const S = this.slv, ms = this.modelMeshes; if (!S || !ms?.length) return false;
     const g = d.garment, T = topSpec(d), Z = this.zfx || {}, L = d.category === 'hoodie' ? null : this.neckLoop(S); this.neck = L; this.grids = null;
-    if (L && !['crew', 'vinsert'].includes(T.collar)) this.surfGrids(S);
-    const band = ['crew', 'henley', 'vinsert'].includes(T.collar); // collars built in geometry cover the neck edge; a painted band would show inside
+    if (L && !['crew', 'vinsert', 'vneck'].includes(T.collar)) this.surfGrids(S);
+    const band = ['crew', 'henley', 'vinsert', 'vneck'].includes(T.collar); // collars built in geometry cover the neck edge; a painted band would show inside
     const AX = { 1: this.sleeveAxis(S, 1), [-1]: this.sleeveAxis(S, -1) };
     // Cuffs, sleeve stripes and hoops are measured from the sleeve's own hem, not from a plane square to the fitted axis:
     // a sleeve opening is rarely square to that axis, so a band cut square ran deeper on one side than the other. Per
@@ -2757,6 +2854,9 @@ const Studio = {
     const yUA = S.hps - (pomAt(d, 'E') || 10.25) * .95 / 10;
     const RG = {}; [1, -1].forEach(s => { if (!T.raglan || !L) return; const n = L.at(s * 1.2); RG[s] = { xU: S.panel ? S.torsoX : (s > 0 ? S.xT[0] : S.xT[1]), yU: yUA, xN: Math.abs(n.x), yN: n.y }; });
     const VI = T.collar === 'vinsert' && L ? { yTop: L.front.y + .05, yApex: L.front.y - .42, xH: Math.abs(L.at(.8).x) * .9, zc: L.zc } : null;
+    // V-neck: the V's outer edges run from the neckline at ~57° either side of CF down to the point; a rib band of the
+    // collar height lies inside them, mitred at the point; inside the band is the opening (the garment's inner back, in shadow)
+    const VN = T.collar === 'vneck' && L ? (() => { const sp = L.at(1.2), yTop = sp.y, yApex = L.front.y - T.vDepth / 10, xH = Math.abs(sp.x); return { yTop, yApex, xH, zc: L.zc, cs: (yTop - yApex) / Math.hypot(xH, yTop - yApex) }; })() : null;
     const bands = s => { const a = AX[s]; if (!a || !T.stripes) return []; const w = .07, gap = .045, tot = T.stripes * w + (T.stripes - 1) * gap;
       const tc = T.stripePos === 'elbow' ? a.len * (T.long ? .52 : .5) : a.len - (T.long || g.cuffColor ? cuffH : 0) - .05 - tot / 2;
       return Array.from({ length: T.stripes }, (_, k) => { const t0 = tc - tot / 2 + k * (w + gap); return [t0, t0 + w]; }); };
@@ -2772,6 +2872,7 @@ const Studio = {
     const slvCol = s => s > 0 ? sleeveHex(g) : sleeveHexR(g);
     // zone → [colour, fabric key (FABRICS or TRIM_FABS), rib]
     const zoneOf = (x, y, z, s) => {
+      if (VN && !s && z > VN.zc && y > VN.yApex && y < VN.yTop + .02) { const hx = VN.xH * (y - VN.yApex) / (VN.yTop - VN.yApex); if (Math.abs(x) < hx) return (hx - Math.abs(x)) * VN.cs < ribH * .7 ? [T.collarCol, T.collarFab, 'collar'] : null; } // rib material (bump, sheen) only on triangles well inside the band: on this coarse mesh a wider pick showed as a pale scalloped halo past its edge
       if (L && band && y > L.minY - ribH - .02 && Math.hypot(x, z - L.zc) < 1) { const lp = L.at(Math.atan2(x, z - L.zc)); if (y < lp.y + .015 && loopD(x, y, z) < ribH) return [T.collarCol, T.collarFab, 'collar']; }
       if (VI && !s && z > VI.zc && y > VI.yApex && y < VI.yTop && Math.abs(x) < VI.xH * (y - VI.yApex) / (VI.yTop - VI.yApex)) return [T.collarCol, g.fabric, 'collar'];
       if (s) {
@@ -2823,6 +2924,8 @@ const Studio = {
       uZHoop: { value: T.hoops === 'all' ? 2 : T.hoops ? 1 : 0 }, uZHoopW: { value: hw }, uZHoopCol: { value: C(T.hoopCol) }, uZHem0: { value: S.torsoHem },
       uZFleece: { value: T.fleece ? 1 : 0 }, uZHemH: { value: hemH }, uZHemCol: { value: C(T.hemCol) },
       uZVIOn: { value: VI ? 1 : 0 }, uZVI: { value: VI ? new THREE.Vector4(VI.yTop, VI.yApex, VI.xH, VI.zc) : new THREE.Vector4() },
+      uZVNOn: { value: VN ? 1 : 0 }, uZVN: { value: VN ? new THREE.Vector4(VN.yTop, VN.yApex, VN.xH, VN.zc) : new THREE.Vector4() }, uZInside: { value: C(shade(g.color, -.62)) },
+      uZTip: { value: T.tip }, uZTipCol: { value: C(T.tipCol) },
       uZCollarOn: { value: L && band ? 1 : 0 }, uZClip: { value: 0 } /* polo / rugby: the body's neck is now tucked under the collar seat in geometry (tuckNeck), so nothing is cut here any more. Before: rim cut: off for stands (any cut keyed to the raw neckline holed the back once the body was smoothed or scooped). Negative = inner-only cut: on polo / rugby the body's own inner back neck rises inside the collar and showed through its front opening as a grey shelf; only what sits well inside the neck ring, above the neckline, round the sides and back, goes */, uZClipA: { value: T.collar === 'qzip' ? .07 : ['polo', 'rugby'].includes(T.collar) ? 1.2 : 0 }, uZErase: { value: L && ['mock', 'qzip'].includes(T.collar) ? COLLAR_CLIP : 0 }, uZBackNeck: { value: L && ['mock', 'qzip', 'polo', 'rugby'].includes(T.collar) ? new THREE.Vector4(1, L.maxY + .05, L.back.y - .42, .3) : new THREE.Vector4() } /* on, top, bottom, half width */, uZLoop: { value: L ? L.pts.map(p => p.clone()) : Array.from({ length: 72 }, () => new THREE.Vector3()) }, uZRibH: { value: ribH }, uZCollar: { value: C(T.collarCol) }, uZLoopZc: { value: L ? L.zc : 0 }, uZLoopMin: { value: L ? L.minY : 0 } };
     const FRAG = `{
       vec3 P = vFP; float s = 0., zSeam = 9.;
@@ -2838,23 +2941,32 @@ const Studio = {
       zSeam = abs(abs(P.x) - xb); // the armhole: where a contrast sleeve or hoops change at it, a stitched seam runs there (below)
       #endif
       if (s == 0. && uZRag > .5) { vec4 R = P.x > 0. ? uZRagP : uZRagN; if (P.y > R.y && P.y < R.w && abs(P.x) > R.x + (P.y - R.y) * (R.z - R.x) / (R.w - R.y)) s = P.x > 0. ? 1. : -1.; }
-      vec3 zc = vec3(-1.);
-      if (uZCollarOn > .5 && P.y > uZLoopMin - uZRibH - .02 && length(vec2(P.x, P.z - uZLoopZc)) < 1.) {
+      vec3 zc = vec3(-1.); float zTipU = 0., zTipW = 0.; // tipping: position across the rib band (from its seam) and the band's width
+      if (uZVNOn > .5 && s == 0. && P.z > uZVN.w && P.y > uZVN.y && P.y < uZVN.x + .02) { // V-neck: band inside the V's edges, the opening inside the band
+        float hx = uZVN.z * (P.y - uZVN.y) / (uZVN.x - uZVN.y);
+        if (abs(P.x) < hx) { float cs = (uZVN.x - uZVN.y) / length(vec2(uZVN.z, uZVN.x - uZVN.y)), dv = (hx - abs(P.x)) * cs;
+          if (dv < uZRibH) { zc = uZCollar; zTipU = uZRibH - dv; zTipW = uZRibH; }
+          else { zc = uZInside * (.55 + .45 * smoothstep(uZRibH * 2.6, uZRibH, dv)); } } } // the opening darkens away from the band: the inside back sits deeper
+      if (zc.r < 0. && uZCollarOn > .5 && P.y > uZLoopMin - uZRibH - .02 && length(vec2(P.x, P.z - uZLoopZc)) < 1.) {
         float best = 9.; for (int i = 0; i < 72; i++) { vec3 a = uZLoop[i], u = uZLoop[i == 71 ? 0 : i + 1] - a; float t = clamp(dot(P - a, u) / max(dot(u, u), 1e-9), 0., 1.); best = min(best, length(P - a - u * t)); }
         int bi = int(mod(floor(atan(P.x, P.z - uZLoopZc) / 6.2831853 * 72. + .5) + 72., 72.));
-        if (P.y < uZLoop[bi].y + .015 && best < uZRibH) zc = uZCollar;
+        if (P.y < uZLoop[bi].y + .015 && best < uZRibH) { zc = uZCollar; // tipping only on the band's outer face: the rolled rib's inner face would show a second set
+          if (length(vec2(P.x, P.z - uZLoopZc)) > length(vec2(uZLoop[bi].x, uZLoop[bi].z - uZLoopZc)) - .006) { zTipU = best; zTipW = uZRibH; } }
       }
       if (zc.r < 0. && uZVIOn > .5 && s == 0. && P.z > uZVI.w && P.y > uZVI.y && P.y < uZVI.x && abs(P.x) < uZVI.z * (P.y - uZVI.y) / (uZVI.x - uZVI.y)) zc = uZCollar;
       if (zc.r < 0. && s != 0.) {
         vec3 root = s > 0. ? uZRootL : uZRootR, ax = s > 0. ? uZAxL : uZAxR; float len = s > 0. ? uZLenL : uZLenR, tc = s > 0. ? uZTcL : uZTcR, t = dot(P - root, ax);
         { vec3 dp = P - root; float fh = mod((atan(dot(dp, s > 0. ? uZE2L : uZE2R), dot(dp, s > 0. ? uZE1L : uZE1R)) / 6.2831853 + 1.) * 32., 32.); int h0 = int(floor(fh)), h1 = h0 == 31 ? 0 : h0 + 1; float hf = fract(fh);
           t += (len - (s > 0. ? mix(uZHemL[h0], uZHemL[h1], hf) : mix(uZHemR[h0], uZHemR[h1], hf))) * smoothstep(len - 1., len - .35, t); } // measured from the sleeve's own hem near the cuff
-        if (len > 0. && uZCuffOn > .5 && t > len - uZCuffH) zc = s > 0. ? uZCuffL : uZCuffR;
+        if (len > 0. && uZCuffOn > .5 && t > len - uZCuffH) { zc = s > 0. ? uZCuffL : uZCuffR; zTipU = t - (len - uZCuffH); zTipW = uZCuffH; }
         else if (len > 0. && uZStripeN > .5) { float tot = uZStripeN * .07 + (uZStripeN - 1.) * .045, k = t - (tc - tot * .5); if (k > 0. && k < tot && mod(k, .115) < .07) zc = uZStripe; }
         if (zc.r < 0. && len > 0. && uZHoop > 1.5 && mod(floor((len - uZCuffOn * uZCuffH - t) / uZHoopW), 2.) > .5) zc = uZHoopCol; // counted up from the cuff: a full band meets it
         if (zc.r < 0.) zc = s > 0. ? uZSlvL : uZSlvR;
       }
-      if (zc.r < 0. && s == 0.) { if (uZFleece > .5 && P.y < uZHem0 + uZHemH) zc = uZHemCol; else if (uZHoop > .5 && mod(floor((P.y - uZHem0) / uZHoopW), 2.) > .5) zc = uZHoopCol; }
+      if (zc.r < 0. && s == 0.) { if (uZFleece > .5 && P.y < uZHem0 + uZHemH) { zc = uZHemCol; zTipU = P.y - uZHem0; zTipW = uZHemH; } else if (uZHoop > .5 && mod(floor((P.y - uZHem0) / uZHoopW), 2.) > .5) zc = uZHoopCol; }
+      // tipping: knitted into the middle of each rib band, 3/16" stripes 1/4" apart (one stripe: 5/16"), edges antialiased
+      if (uZTip > .5 && zTipW > 0. && zc.r >= 0.) { float k = abs(zTipU - zTipW * .5), e = uZTip > 1.5 ? abs(k - .024) - .0095 : k - .0155, aw = fwidth(zTipU) * .75 + 1e-5;
+        zc = mix(zc, uZTipCol, 1. - smoothstep(-aw, aw, e)); }
       if (uZFixed > .5) {} else if (zc.r >= 0.) { diffuseColor.rgb = zc; zSheen = mix(zc, vec3(1.), .3); } else if (uZIsBody < .5) { diffuseColor.rgb = uZBody; zSheen = mix(uZBody, vec3(1.), .3); }
       // set-in armhole seam: a soft groove with a stitch row beside it, so hoops that don't line up across it read as a sewn
       // seam (as on a real hooped rugby), not a paint fault. Only where colour changes there: plain tees keep the mesh's own seams.
@@ -2866,7 +2978,7 @@ const Studio = {
     // sheen follows the colour picked above, per pixel: left to each triangle group's material it came from the group's
     // own colour, so along a hoop or stripe edge every triangle that straddled it showed as a lighter or darker tooth
     const SHEEN = '#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nif (zSheen.r >= 0.) material.sheenColor = zSheen;\n#endif';
-    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed; uniform vec3 uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZBackNeck; uniform vec3 uZLoop[72]; uniform float uZHemL[32], uZHemR[32]; uniform vec3 uZE1L, uZE2L, uZE1R, uZE2R; varying float vZs;';
+    const DECL = 'uniform vec2 uZXT; uniform float uZSA, uZSH, uZRag, uZLenL, uZLenR, uZCuffOn, uZCuffH, uZStripeN, uZTcL, uZTcR, uZHoop, uZHoopW, uZHem0, uZFleece, uZHemH, uZVIOn, uZCollarOn, uZClip, uZClipA, uZErase, uZRibH, uZLoopZc, uZLoopMin, uZIsBody, uZFixed, uZVNOn, uZTip; uniform vec3 uZInside, uZTipCol, uZSlvL, uZSlvR, uZBody, uZRootL, uZAxL, uZRootR, uZAxR, uZCuffL, uZCuffR, uZStripe, uZHoopCol, uZHemCol, uZCollar; uniform vec4 uZRagP, uZRagN, uZVI, uZVN, uZBackNeck; uniform vec3 uZLoop[72]; uniform float uZHemL[32], uZHemR[32]; uniform vec3 uZE1L, uZE2L, uZE1R, uZE2R; varying float vZs;';
     // stand collars: the body's own crew rib is baked into the model's normal map; inside a band round the neckline the
     // normal falls back to the plain surface (fading out at the band's edge), so the body reads as clean fabric up to the seam
     const NORM = `vec3 zNPre = normal;
@@ -3110,7 +3222,7 @@ const Studio = {
   // Mock neck and quarter-zip stand follow the neckline curve; polo / rugby stand, fold, then drape a leaf onto the
   // shoulders (leaf points pushed up out of the body using the top-down heightfield); plackets are thick panels.
   buildCollar(d) {
-    const L = this.neck, T = topSpec(d), g = d.garment; if (!L || ['crew', 'vinsert', 'hood'].includes(T.collar)) return;
+    const L = this.neck, T = topSpec(d), g = d.garment; if (!L || ['crew', 'vinsert', 'vneck', 'hood'].includes(T.collar)) return;
     if (T.collar === 'mock' || T.collar === 'qzip') { this.smoothNeckBand(); this.surfGrids(this.slv); } // the chest lookups (zip, plackets) must see the smoothed body
     else if (T.collar === 'polo' || T.collar === 'rugby') { this.smoothNeckBand(.16, 30); this.surfGrids(this.slv); } // the body's rolled crew rib would crumple when tucked under the stand (tuckNeck)
     this._bc = null; let C = this.bodyCloud();
@@ -3720,6 +3832,208 @@ const Studio = {
       this.ribbon(pts, pts.map(() => new V(0, 0, 1)), pts.map(() => new V(1, 0, 0)), 0, w, .004, bm, w * Wc / Hc);
     });
   },
+  // Pants cut on the studio's jeans model (a relaxed straight leg, close to the old baggy fit). Each leg is sliced
+  // horizontally and measured (half the cross-section's girth ≈ the flat ½ measurement), then scaled about its own centre
+  // line toward the tech pack's thigh, knee and opening at that height. The model's folds stay; only the cut changes.
+  // Never widens. Sweatpants also taper into the cuff and bunch above it. Returns each leg's hem centre for the cuffs.
+  shapeLegs(d, obj, box) {
+    const g = d.garment, sweat = pantStyle(g) === 'sweat', v = new THREE.Vector3(), recs = [];
+    obj.updateMatrixWorld(true);
+    obj.traverse(o => { if (!o.isMesh || !o.geometry.index) return; o.geometry = o.geometry.clone(); const p = o.geometry.attributes.position, W = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; } recs.push({ o, p, W }); });
+    if (!recs.length) return null;
+    const y0 = box.min.y, cx = (box.min.x + box.max.x) / 2;
+    const slice = (y, side) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0, mid = false;
+      for (const { o, W } of recs) { const a = o.geometry.index.array; for (let t = 0; t < a.length; t += 3) for (let e = 0; e < 3; e++) {
+        const A = a[t + e] * 3, B = a[t + (e + 1) % 3] * 3, ya = W[A + 1], yb = W[B + 1]; if ((ya - y) * (yb - y) >= 0) continue;
+        const f = (y - ya) / (yb - ya), x = W[A] + (W[B] - W[A]) * f; if (Math.abs(x - cx) < .012) mid = true; if (!side || (x - cx) * side <= 0) continue;
+        const z = W[A + 2] + (W[B + 2] - W[A + 2]) * f; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); n++; } }
+      return { mid, s: n > 2 ? { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hc: Math.PI * Math.sqrt((((x1 - x0) / 2) ** 2 + ((z1 - z0) / 2) ** 2) / 2) * 10 } : null }; };
+    let crotch = null; for (let y = y0 + .3 * (box.max.y - y0); y < box.max.y; y += .01) if (slice(y, 0).mid) { crotch = y; break; }
+    if (!crotch) return null;
+    const pv = (code, def) => num((d.pom?.rows || []).find(r => r.code === code)?.base) || def;
+    const ins = (crotch - y0) * 10, at = inchesUp => clamp(inchesUp / ins, 0, 1), cuffH = .3;
+    // target flat ½ (inches) along the leg, t = 0 at the hem, 1 at the crotch
+    const K = sweat ? [[0, pv('O1', 4.75) * .94], [at(cuffH * 10), pv('O1', 4.75) * .94], [at(cuffH * 10 + 1.2), pv('O1', 4.75) * 1.45], [at(ins - 14), pv('K1', 9.5)], [at(ins - 1), pv('T1', 12.5)], [1, pv('T1', 12.5) * 1.05]]
+      : [[0, pv('O1', 8)], [at(ins - 14), pv('K1', 9)], [at(ins - 1), pv('T1', 12)], [1, pv('T1', 12) * 1.05]];
+    const target = t => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const [a, va] = K[i - 1], [b, vb] = K[i]; return lerp(va, vb, b > a ? (t - a) / (b - a) : 1); } return K[K.length - 1][1]; };
+    const NB = 40, legs = [-1, 1].map(side => { const B = []; for (let b = 0; b <= NB; b++) B.push(slice(y0 + .004 + (crotch - y0 - .008) * b / NB, side).s);
+      for (let b = 0; b <= NB; b++) if (!B[b]) B[b] = B[b - 1] || B.find(Boolean); // gaps (a fold edge-on) take the neighbour
+      const sm = (k, w) => B.map((_, b) => { let s = 0, n = 0; for (let j = -w; j <= w; j++) { const q = B[clamp(b + j, 0, NB)]; s += q[k]; n++; } return s / n; });
+      const X = sm('x', 2), Z = sm('z', 2), HC = sm('hc', 3);
+      return { side, X, Z, F: HC.map((hc, b) => { const t = b / NB; return lerp(clamp(target(t) / hc, .45, 1), 1, sm01(.9, 1, t)); }) }; });
+    const bunchTop = y0 + cuffH + .32;
+    for (const { o, p, W } of recs) {
+      const inv = o.matrixWorld.clone().invert();
+      for (let i = 0; i < p.count; i++) {
+        const x = W[i * 3], y = W[i * 3 + 1], z = W[i * 3 + 2]; if (y >= crotch) continue;
+        const L = legs[x < cx ? 0 : 1], fb = clamp((y - y0) / (crotch - y0), 0, 1) * NB, b0 = Math.min(NB - 1, Math.floor(fb)), u = fb - b0;
+        const lx = lerp(L.X[b0], L.X[b0 + 1], u), lz = lerp(L.Z[b0], L.Z[b0 + 1], u); let f = lerp(L.F[b0], L.F[b0 + 1], u);
+        if (sweat && y < bunchTop && y > y0 + cuffH - .02) { // stacked folds above the cuff: rings of gathered cloth, each a little askew
+          const env = sm01(y0 + cuffH - .02, y0 + cuffH + .05, y) * (1 - sm01(bunchTop - .14, bunchTop, y)), a = Math.atan2(z - lz, x - lx);
+          f *= 1 + env * (.075 * Math.sin(y * 95 + a * 1.3 + L.side) + .035 * Math.sin(y * 210 - a * 2 + 1.7)); }
+        v.set(lx + (x - lx) * f, y, lz + (z - lz) * f).applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z);
+      }
+      p.needsUpdate = true;
+    }
+    // sweatpants: the cuff is coaxial with the leg just above it, and everything below its top edge tucks inside it
+    const rc = pv('O1', 4.75) / Math.PI / 10, bc = clamp(Math.round((cuffH + .06) / (crotch - y0) * NB), 0, NB), hems = legs.map(L => ({ x: L.X[bc], z: L.Z[bc], r: rc }));
+    if (sweat) for (const { o, p } of recs) {
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const top = y0 + cuffH; if (v.y > top + .02) continue;
+        const h = hems[v.x < cx ? 0 : 1], dx = v.x - h.x, dz = v.z - h.z, r = Math.hypot(dx, dz), rm = lerp(rc * .9, rc * 1.25, sm01(top - .01, top + .02, v.y));
+        if (r <= rm) continue; v.x = h.x + dx * rm / r; v.z = h.z + dz * rm / r; v.applyMatrix4(o.matrixWorld.clone().invert()); p.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    for (const { o } of recs) { weldNormals(o.geometry); o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); }
+    return { crotch, cuffH, hems };
+  },
+  // Sweatpants: a gathered elastic waistband over the jeans waist (it covers the belt loops and button), drawcords through
+  // two eyelets at centre front, and 3" 2x2 rib cuffs at the hems. Everything is built round the traced waist and the
+  // leg hems found by shapeLegs, in the body colour and fabric.
+  addSweatDetails(d, box, legs, fx) {
+    const g = d.garment, W = this.waist; if (!W) return;
+    const { N } = W, Hb = .2, eo = .024, th = .014, col = g.color;
+    const sm = (a, b, x) => sm01(a, b, x);
+    // the jeans waistband, its belt loops and button go: the elastic band is the waistband now (cut edges sit under it)
+    { const vv = new THREE.Vector3(), fOf = (x, z) => (((Math.PI / 2 - Math.atan2(z - W.cz, x - W.cx)) / (Math.PI * 2) * N) % N + N) % N;
+      this.modelMeshes.forEach(m => { const geo = m.geometry, p = geo.attributes.position, ix = geo.index; if (!ix) return; m.updateMatrixWorld(true);
+        const up = new Uint8Array(p.count); for (let i = 0; i < p.count; i++) { vv.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); up[i] = vv.y > W.mix(W.Y, fOf(vv.x, vv.z)) - Hb + .006 ? 1 : 0; }
+        const a = ix.array, out = []; for (let t = 0; t < a.length; t += 3) if (!(up[a[t]] && up[a[t + 1]] && up[a[t + 2]])) out.push(a[t], a[t + 1], a[t + 2]);
+        if (out.length !== a.length) { const g2 = geo.clone(); g2.setIndex(out); m.geometry = g2; } }); }
+    // how far the body stands out just under the band, round the waist: the band must clear it everywhere (no ledge)
+    const need = new Float32Array(N).fill(0);
+    { const vv = new THREE.Vector3(); this.modelMeshes.forEach(m => { const p = m.geometry.attributes.position, ix = m.geometry.index; if (!ix) return; for (const i of new Set(ix.array)) { vv.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        const a = Math.atan2(vv.z - W.cz, vv.x - W.cx), f = (((Math.PI / 2 - a) / (Math.PI * 2) * N) % N + N) % N, fi = Math.round(f) % N, yw = W.mix(W.Y, f);
+        if (vv.y < yw - Hb - .08 || vv.y > yw - Hb + .03) continue; need[fi] = Math.max(need[fi], Math.hypot(vv.x - W.cx, vv.z - W.cz) - W.mix(W.R, f)); } });
+      for (let k = 0; k < 3; k++) { const c = Array.from(need); for (let i = 0; i < N; i++) need[i] = Math.max(c[i], (c[(i + N - 1) % N] + c[i] + c[(i + 1) % N]) / 3); } }
+    const lift = t => { const f = t * N, i = Math.floor(f) % N; return Math.max(0, lerp(need[i], need[(i + 1) % N], f - Math.floor(f)) + .004 - eo); };
+    const gather = f => { const a = f / N * Math.PI * 2; return (Math.sin(a * 52 + .7) + .55 * Math.sin(a * 87 + 2.2) + .4 * Math.sin(a * 23 + 1.1)) / 1.95; };
+    const rows = [{ y: -Hb - .012, k: 1, off: eo - .02, v: 0, c: .45 }];
+    for (let j = 0; j <= 12; j++) { const s = j / 12, y = lerp(-Hb, -th / 2, s); rows.push({ y, k: 1, off: eo + .006 * Math.sin(s * Math.PI), g: .0045 * (.4 + .6 * Math.sin(s * Math.PI)), v: (y + Hb) * 2.4, c: lerp(.62, 1, sm(0, .2, s)) }); }
+    for (let j = 1; j <= 6; j++) { const a = j / 6 * Math.PI; rows.push({ y: -th / 2 + Math.sin(a) * th / 2, k: 1, off: eo - th / 2 + Math.cos(a) * th / 2, g: .0045 * .4, v: (Hb + j * .005) * 2.4, c: 1 }); }
+    rows.push({ y: -Hb * .7, k: 1, off: eo - th, v: Hb * 4, c: .55 });
+    const cloth = () => { const m = this.fabricMat(col, g.fabric, false, 6, 2); m.vertexColors = true; fabricFX(m, { ...fx, edge: false }); return m; };
+    const band = this.add(this.ringGeo(W, rows, { gather, lift, uScale: 2.4 }), cloth()); this.modelMeshes.push(band);
+    // 3 rows of channel stitching through the band
+    const thread = lum(col) > .55 ? shade(col, -.3) : shade(col, .28);
+    const stitchM = new THREE.MeshStandardMaterial({ color: thread, roughness: .75, alphaMap: TEX.stitch(), alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    [.25, .5, .75].forEach(s => { const y = lerp(-Hb, -th, s), off = eo + .006 * Math.sin(s * Math.PI) + .0012; this.add(this.ringGeo(W, [{ y: y - .0022, k: 1, off, g: .0045 * (.4 + .6 * Math.sin(s * Math.PI)), v: 0 }, { y: y + .0022, k: 1, off, g: .0045 * (.4 + .6 * Math.sin(s * Math.PI)), v: 1 }], { gather, lift, uScale: 1 / .0125 }), stitchM, false); });
+    // drawcords: out of two eyelets at centre front, hanging over the front of the pants (a coarse front heightfield
+    // from the mesh keeps them on the cloth)
+    const cell = .025, hf = new Map(), vv = new THREE.Vector3();
+    this.modelMeshes.forEach(m => { if (m === band) return; const p = m.geometry.attributes.position; m.updateMatrixWorld(true); for (let i = 0; i < p.count; i++) { vv.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (Math.abs(vv.x - W.cx) > .25) continue; const k = Math.round(vv.x / cell) + ',' + Math.round(vv.y / cell); hf.set(k, Math.max(hf.get(k) ?? -9, vv.z)); } });
+    const zAt = (x, y) => { let z = -9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) z = Math.max(z, hf.get((Math.round(x / cell) + i) + ',' + (Math.round(y / cell) + j)) ?? -9); return z; };
+    const fy = W.Y[0], fz = W.cz + W.R[0] + eo + lift(0) + .006, eyeY = fy - Hb * .52;
+    const cordCol = g.trim && g.trim.toUpperCase() !== '#EEF1F9' ? g.trim : shade(col, lum(col) > .5 ? -.2 : .25);
+    const cordM = new THREE.MeshStandardMaterial({ color: cordCol, roughness: .88, bumpMap: TEX.repeat(TEX.weave('twill'), 40, 2), bumpScale: .8 });
+    const metal = new THREE.MeshStandardMaterial({ color: '#b9b6ae', metalness: .9, roughness: .32 }), tipM = new THREE.MeshStandardMaterial({ color: shade(cordCol, -.15), roughness: .4, metalness: .2 });
+    [-1, 1].forEach(sd => {
+      const ex = W.cx + sd * .062, pts = [];
+      for (let k = 0; k <= 22; k++) { const s = k / 22, y = eyeY - s * .62, x = ex + sd * (.006 + .03 * s * s) + .008 * Math.sin(s * 5 + sd); const surf = y > fy - Hb - .01 ? fz : zAt(x, y) + .009; pts.push(new THREE.Vector3(x, y, Math.max(surf, k ? 0 : fz) + (k === 0 ? .004 : 0))); }
+      const curve = new THREE.CatmullRomCurve3(pts), cord = this.add(new THREE.TubeGeometry(curve, 80, .0058, 10), cordM);
+      cord.name = 'Drawcord';
+      const ey = this.add(new THREE.TorusGeometry(.0105, .0035, 10, 28), metal); ey.position.set(ex, eyeY, fz + .001);
+      const end = pts[pts.length - 1], dir = end.clone().sub(pts[pts.length - 2]).normalize(), tip = this.add(new THREE.CylinderGeometry(.0068, .0062, .045, 16), tipM);
+      tip.position.copy(end).addScaledVector(dir, .02); tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
+    });
+    // rib cuffs
+    if (legs) legs.hems.forEach(h => {
+      const r = h.r, y0 = box.min.y, H = legs.cuffH, R = [], NA = 72, prof = [];
+      prof.push([-.004, .9]); for (let j = 0; j <= 10; j++) { const s = j / 10; prof.push([s * H, 1 + .035 * Math.sin(s * Math.PI) - .02 * (1 - sm(0, .15, s))]); } prof.push([H + .008, .96]);
+      const pos = [], uv = [], idx = [], circ = Math.PI * 2 * r;
+      prof.forEach(([y, k], j) => { for (let a = 0; a <= NA; a++) { const t = a / NA * Math.PI * 2; pos.push(h.x + Math.sin(t) * r * k * 1.03, y0 + y, h.z + Math.cos(t) * r * k * .97); uv.push(a / NA * circ, j / (prof.length - 1)); } });
+      for (let j = 0; j < prof.length - 1; j++) for (let a = 0; a < NA; a++) { const i0 = j * (NA + 1) + a, i1 = i0 + 1, i2 = i0 + NA + 1, i3 = i2 + 1; idx.push(i0, i1, i2, i1, i3, i2); } // outward-facing
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = this.fabricMat(col, g.fabric, true, 7 / 3, 1); m.roughness = .95; m.sheen = .55; fabricFX(m, { ...fx, edge: false, uv: true });
+      const cuff = this.add(geo, m); this.modelMeshes.push(cuff);
+    });
+  },
+  // Belt loops (LOOPS). The model's four front/back loops are fused into its mesh and stay; they're found in the mesh
+  // (not assumed) so bartacks land on them. Its centre back is two crossed straps, not a loop: that's cut out, the hole
+  // covered with a patch in the body's own material (the fabric is projected in world space, so it reads as one
+  // piece), and a real CB loop built. Workwear adds two side loops.
+  addLoops(d, fx) {
+    const g = d.garment, kind = loopStyle(g), W = this.waist; if (!W) return;
+    const N = W.N, colW = W.per / N, GOLD = '#B98A4A', V3 = THREE.Vector3, CB = N / 2;
+    const fOf = (x, z) => (((Math.PI / 2 - Math.atan2(z - W.cz, x - W.cx)) / (Math.PI * 2) * N) % N + N) % N;
+    const dC = (f, c) => Math.abs(((f - c + N / 2) % N + N) % N - N / 2);
+    const body = this.modelMeshes.reduce((a, b) => a.geometry.attributes.position.count > b.geometry.attributes.position.count ? a : b);
+    body.geometry = body.geometry.clone(); body.updateMatrixWorld(true);
+    const bp = body.geometry.attributes.position, nV = bp.count, F = new Float32Array(nV), DY = new Float32Array(nV), RR = new Float32Array(nV), vv = new V3();
+    for (let i = 0; i < nV; i++) { vv.fromBufferAttribute(bp, i).applyMatrix4(body.matrixWorld); F[i] = fOf(vv.x, vv.z); DY[i] = vv.y - W.mix(W.Y, F[i]); RR[i] = Math.hypot(vv.x - W.cx, vv.z - W.cz) - W.mix(W.R, F[i]); }
+    const usedV = [...new Set(body.geometry.index.array)];
+    const YB = 15, dyS = .02, bin = dy => clamp(Math.floor(-dy / dyS), 0, YB - 1);
+    // a detail standing proud of the band at column c: the band's own radius per height from the columns either side
+    const proud = (c, inner, o0, o1, thr, low) => { const bl = Array.from({ length: YB }, () => []);
+      usedV.forEach(i => { const e = dC(F[i], c); if (e >= o0 && e <= o1 && DY[i] < .01 && DY[i] > -YB * dyS) bl[bin(DY[i])].push(RR[i]); });
+      const med = bl.map(a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : null); for (let k = 0; k < YB; k++) if (med[k] == null) med[k] = med[k - 1] ?? 0;
+      const sm = med.map((v, k) => (med[Math.max(0, k - 1)] + 2 * v + med[Math.min(YB - 1, k + 1)]) / 4);
+      const base = dy => { const q = clamp(-Math.min(dy, 0) / dyS - .5, 0, YB - 1), k = Math.floor(q), t = q - k; return lerp(sm[k], sm[Math.min(YB - 1, k + 1)], t); }; // smooth in height: no steps
+      const up = usedV.filter(i => dC(F[i], c) < inner && DY[i] < .03 && DY[i] > low && RR[i] > base(DY[i]) + thr);
+      return { base, up }; };
+    // centre back: cut the crossed straps, patch the band
+    const X = proud(CB, 9, 10, 16, .02, -.19), cut = new Set(X.up); // the straps stand 4-6mm proud; the CB seat seam below them only ~2
+    if (cut.size) {
+      const ix = body.geometry.index.array, keep = []; let bot = 0; X.up.forEach(i => { bot = Math.min(bot, DY[i]); });
+      for (let it = 0; it < 4; it++) { const add = []; for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (!(cut.has(a) || cut.has(b) || cut.has(c))) continue; [a, b, c].forEach(i => { if (!cut.has(i) && DY[i] > bot - .012 && dC(F[i], CB) < 10 && RR[i] > X.base(DY[i]) + .007) add.push(i); }); } if (!add.length) break; add.forEach(i => cut.add(i)); } // the straps' edges and tips
+      for (let t = 0; t < ix.length; t += 3) { if (!(cut.has(ix[t]) || cut.has(ix[t + 1]) || cut.has(ix[t + 2]))) { keep.push(ix[t], ix[t + 1], ix[t + 2]); continue; } for (let k = 0; k < 3; k++) bot = Math.min(bot, DY[ix[t + k]]); } // the hole reaches the lowest corner of any cut triangle
+      body.geometry.setIndex(keep);
+      const pos = [], idx = [], ns = 24, nu = 28, top = -.0015, low = bot - .006, hw = 10;
+      for (let i = 0; i <= ns; i++) { const dy = lerp(top, low, i / ns); for (let j = 0; j <= nu; j++) { const f = CB + (j / nu - .5) * 2 * hw, r = X.base(dy) - .0006, a = W.ang(f), R = W.mix(W.R, f) + r; pos.push(W.cx + Math.cos(a) * R, W.mix(W.Y, f) + dy, W.cz + Math.sin(a) * R); } }
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nu; j++) { const a = i * (nu + 1) + j, b = a + 1, c = a + nu + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setIndex(idx); pg.computeVertexNormals();
+      const nrm = pg.attributes.normal, ctr = new V3(W.cx, 0, W.cz); for (let i = 0; i < nrm.count; i++) { vv.set(pos[i * 3] - ctr.x, 0, pos[i * 3 + 2] - ctr.z); if (vv.dot(new V3(nrm.getX(i), 0, nrm.getZ(i))) < 0) { pg.setIndex(idx.map((v, k) => k % 3 === 1 ? idx[k + 1] : k % 3 === 2 ? idx[k - 1] : v)); pg.computeVertexNormals(); break; } }
+      const patch = this.add(pg, body.material); this.modelMeshes.push(patch);
+    }
+    // the model's four loops, measured
+    const model = [15, 51, 93, 129].map(c => { const P = proud(c * N / 144, 3, 4, 8, .005, -.19); if (P.up.length < 4) return null; let s = 0, t = -9, b = 9; P.up.forEach(i => { s += ((F[i] - c * N / 144 + N / 2) % N + N) % N - N / 2; t = Math.max(t, DY[i]); b = Math.min(b, DY[i]); }); return { f: c * N / 144 + s / P.up.length, top: t, bot: b }; }).filter(Boolean);
+    const built = kind === 'work' ? [CB, N / 4, N * 3 / 4] : [CB];
+    // the outer surface per column and height below the waist line, model loops included
+    const surf = new Float32Array(N * YB).fill(0);
+    this.modelMeshes.forEach(m => { const p = m.geometry.attributes.position, ix = m.geometry.index; if (!ix) return; m.updateMatrixWorld(true);
+      for (const i of new Set(ix.array)) { vv.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); const f = (((Math.PI / 2 - Math.atan2(vv.z - W.cz, vv.x - W.cx)) / (Math.PI * 2) * N) % N + N) % N, dy = vv.y - W.mix(W.Y, f);
+        if (dy > .02 || dy < -YB * dyS) continue; const k = (Math.round(f) % N) * YB + clamp(Math.floor(-dy / dyS), 0, YB - 1); surf[k] = Math.max(surf[k], Math.hypot(vv.x - W.cx, vv.z - W.cz) - W.mix(W.R, f)); } });
+    const outAt = (f, dy, hw) => { let r = 0; const b = clamp(Math.floor(-dy / dyS), 0, YB - 1); for (let c = Math.floor(f - hw / colW) - 1; c <= Math.ceil(f + hw / colW) + 1; c++) for (let q = Math.max(0, b - 1); q <= Math.min(YB - 1, b + 1); q++) r = Math.max(r, surf[(c % N + N) % N * YB + q]); return r; };
+    const pt = (f, dy, off) => { const a = W.ang(f), R = W.mix(W.R, f) + off; return [W.cx + Math.cos(a) * R, W.mix(W.Y, f) + dy, W.cz + Math.sin(a) * R]; };
+    const L = .215, sTop = .004; // loop: from just over the waistband top edge to ~5/8" below the waistband
+    const dyOf = s => lerp(sTop, -L, s);
+    const strip = (f0, wOf, offOf, s0, s1, ns, nu, wrap) => { // a surface across the loop (u) and down it (s); wrap: fold the long edges back toward the body
+      const pos = [], uv = [], idx = [], us = []; if (wrap) us.push(-.5); for (let j = 0; j <= nu; j++) us.push(-.5 + j / nu); if (wrap) us.push(.5);
+      for (let i = 0; i <= ns; i++) { const s = lerp(s0, s1, i / ns), w = wOf(s); us.forEach((u, j) => { const edge = wrap && (j === 0 || j === us.length - 1); pos.push(...pt(f0 + u * w / colW, dyOf(s), offOf(s) - (edge ? .0045 : 0))); uv.push(u + .5, s * L / w); }); }
+      const C = us.length; for (let i = 0; i < ns; i++) for (let j = 0; j < C - 1; j++) { const a = i * C + j, b = a + 1, c = a + C, e = c + 1; idx.push(a, c, b, b, c, e); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return geo; };
+    const dpp = LOOPS[kind].group === 'DPP', tackCol = dpp ? GOLD : shade(g.color, lum(g.color) > .5 ? -.3 : .3);
+    const tackM = new THREE.MeshStandardMaterial({ color: tackCol, roughness: .55, bumpMap: TEX.repeat(TEX.rib(), 14, 1), bumpScale: 1.2, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const tack = (f0, w, offOf, s) => { for (let k = 0; k < (dpp ? 3 : 1); k++) { const sc = s + (k - (dpp ? 1 : 0)) * .028; this.add(strip(f0, () => w * .92, x => offOf(x) + .0012, sc - .012, sc + .012, 1, 6, false), tackM, false); } };
+    // bartacks on the model's own loops, at their measured ends: tonal on the standard options, DPP Gold on the DPP ones
+    const sOf = dy => (sTop - dy) / (sTop + L);
+    model.forEach(M => { const off = s => outAt(M.f, dyOf(s), .02); tack(M.f, .042, off, sOf(M.top) + .045); tack(M.f, .042, off, sOf(M.bot) - .045); });
+    built.forEach(f0 => {
+      const wOf = kind === 'passion' ? () => .0625 : kind === 'hourglass' ? s => .05 + .025 * Math.pow(Math.abs(Math.cos(Math.PI * s)), 1.4) : () => .04;
+      let b0 = 0; for (let s = 0; s <= 1; s += .05) b0 = Math.max(b0, outAt(f0, dyOf(s), wOf(s) / 2)); // a loop bridges flat over whatever is under it
+      const offOf = s => b0 + .0016 + .0065 * Math.pow(Math.sin(Math.PI * clamp((s - .05) / .9, 0, 1)), .6); // stands off between the bartacks, flat at them
+      let mat;
+      if (kind === 'passion') { // woven jacquard tape: DPP Ink ground, the line in DPP Gold, reading down the loop
+        // canvas in the loop's own proportions (5/8" x 2.15"), the line kept clear of the bartacks at either end
+        const CW = 256, CH = Math.round(CW * L / .0625), cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const x = cv.getContext('2d');
+        x.fillStyle = '#14172B'; x.fillRect(0, 0, CW, CH); x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < CW; i += 4) x.fillRect(i, 0, 2, CH);
+        x.fillStyle = '#B98A4A'; x.fillRect(0, Math.round(CW * .1), CW, 3); x.fillRect(0, CH - Math.round(CW * .1) - 3, CW, 3); // woven gold rules on the selvedges
+        x.save(); x.translate(CW / 2, CH / 2); x.rotate(Math.PI / 2); x.font = '400 96px "Archivo Black", Arial Black, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        const tw = x.measureText("DON'T POSTPONE PASSION").width, fs = Math.min(96, 96 * CH * .7 / tw); x.font = `400 ${fs}px "Archivo Black", Arial Black, sans-serif`; x.fillText("DON'T POSTPONE PASSION", 0, 2); x.restore();
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.own = true;
+        mat = new THREE.MeshPhysicalMaterial({ map: t, bumpMap: TEX.repeat(TEX.weave('twill'), 3, 14), bumpScale: .9, roughness: .7, sheen: .4, sheenRoughness: .6, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide });
+        const geo = strip(f0, wOf, offOf, 0, 1, 36, 10, true), uvA = geo.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setY(i, 1 - Math.floor(i / 13) / 36); // one repeat of the line down the loop (13 = 11 columns + 2 folded edges)
+        this.add(geo, mat);
+      } else { mat = this.fabricMat(g.color, g.fabric, false, 6, 2); fabricFX(mat, { ...fx, edge: false }); this.add(strip(f0, wOf, offOf, 0, 1, 36, 10, true), mat); }
+      if (kind === 'hourglass') { // edge-stitch round the template, 1/16" in, in DPP Gold
+        const sm = new THREE.MeshStandardMaterial({ color: GOLD, roughness: .7, alphaMap: TEX.stitch(), alphaTest: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        [-1, 1].forEach(sd => { const pos = [], uv = [], idx = [], n = 48; for (let i = 0; i <= n; i++) { const s = .03 + .94 * i / n, w = wOf(s), uIn = sd * (.5 - .0065 / w); [-.0018, .0018].forEach((dw, j) => { pos.push(...pt(f0 + (uIn * w + dw) / colW, dyOf(s), offOf(s) + .0011)); uv.push(s * L / .0125, j); }); }
+          for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+          const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); this.add(geo, sm, false); });
+      }
+      tack(f0, wOf(.07), offOf, .07); tack(f0, wOf(.93), offOf, .93);
+    });
+  },
   // Marketplace bottoms ship with a flat cap closing the waist. Cut it out so the opening reads as an opening:
   // flat (up/down-facing) triangles near the top, flood-filled outward from the ones on the garment's axis.
   openWaist(box) {
@@ -3883,7 +4197,7 @@ const Studio = {
     const L = curve.getLength(), tc = cuff / L, tHeel = [.4, .58], tToe = .88;
     const rad = t => t < .35 ? lerp(.19, .165, t / .35) : t < .5 ? lerp(.165, .14, (t - .35) / .15) : lerp(.135, .085, Math.pow((t - .5) / .5, 1.8));
     const ratio = t => t < .42 ? 1 : lerp(1, 1.4, Math.min(1, (t - .42) / .18)); // foot is wider than tall
-    const pat = g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null;
+    const pat = patSurf(g);
     const body = this.fabricMat(g.color, 'sockknit', false, 12, 30, pat), rib = this.fabricMat(g.trim, 'sockknit', true, 10, 4), acc = this.fabricMat(g.stitch, 'sockknit', false, 12, 12);
     const seg = (a, b, mat) => this.add(sweepGeo(sub(a, b), t => rad(a + (b - a) * t), 1, Math.max(8, Math.round((b - a) * 120)), 56, X, { ratioAt: t => ratio(a + (b - a) * t) }), mat);
     // body map: heel cup on the back/sole side only (ring angle 0 = back of leg / sole), toe all round
@@ -4037,7 +4351,7 @@ const Studio = {
     obj.position.sub(new THREE.Vector3(c.x, c.y, c.z)); holder.updateMatrixWorld(true); // body centred at the origin
     const fab = FABRICS[g.fabric] ? g.fabric : 'ballistic';
     const HW = { gunmetal: ['#5b5f66', .32], steel: ['#d2d4d8', .22], gold: ['#c9a24a', .26], black: ['#26272b', .45] }[g.hardware || 'gold'];
-    const shell = this.fabricMat(g.color, fab, false, 6, 4, g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null);
+    const shell = this.fabricMat(g.color, fab, false, 6, 4, patSurf(g));
     const trim = this.fabricMat(g.trim || shade(g.color, -.3), 'ballistic', false, 10, 3); trim.roughness = .78;
     const metal = new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1] });
     const thread = new THREE.MeshStandardMaterial({ color: g.stitch || '#B98A4A', roughness: .6 });
@@ -4130,7 +4444,7 @@ const Studio = {
       for (let i = 0; i < ix.length; i += 3) { const u = (uv.getX(ix[i]) + uv.getX(ix[i + 1]) + uv.getX(ix[i + 2])) / 3, v = (uv.getY(ix[i]) + uv.getY(ix[i + 1]) + uv.getY(ix[i + 2])) / 3; if (!inEye(u * PI * 2, -H / 2 + v * H, .97)) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
       geo.setIndex(keep); geo.computeVertexNormals(); }
     const fin = g.finish || 'none', L = lum(g.color), fab = FABRICS[g.fabric] || FABRICS.merino;
-    const surf = g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null;
+    const surf = patSurf(g);
     const mat = this.fabricMat(g.color, g.fabric, false, 10, 7, surf);
     const box = new THREE.Box3(new V(-.4 * k, -H / 2, -.45 * k), new V(.4 * k, H / 2, .45 * k));
     fabricFX(mat, { tile: 5 * (fab.k || 1), finish: fin, distress: 'none', seed: [...String(d.id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7) / 97, cat: 2, woven: false, box, uv: true,
@@ -4162,7 +4476,7 @@ const Studio = {
     const n0 = this.root.children.length;
     const fab = FABRICS[g.fabric] ? g.fabric : 'ballistic', f = FABRICS[fab];
     const HW = { gunmetal: ['#5b5f66', .32], steel: ['#d2d4d8', .22], gold: ['#c9a24a', .26], black: ['#26272b', .45] }[g.hardware || 'gold'];
-    const shell = this.fabricMat(g.color, fab, false, 6, 4, g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null);
+    const shell = this.fabricMat(g.color, fab, false, 6, 4, patSurf(g));
     const trim = this.fabricMat(g.trim || shade(g.color, -.3), 'ballistic', false, 10, 3);
     const metal = new THREE.MeshStandardMaterial({ color: HW[0], metalness: 1, roughness: HW[1], envMapIntensity: 2.4 });
     const fx = { finish: g.finish || 'none', distress: 'none', seed: 0, cat: 2, woven: !f.leather, box: new THREE.Box3(new V(-W / 2, -H / 2, -D / 2), new V(W / 2, H / 2, D / 2)), bleach: '#eeece6' };
@@ -4250,7 +4564,7 @@ const Studio = {
     const g = d.garment, fab = FABRICS[g.fabric] ? g.fabric : 'pebble', f = FABRICS[fab];
     const L = { mini: 1.6, weekender: 2.2, large: 2.6 }[g.bagSize] || 2.2, H = L * .5, D = L * .48;
     const leather = f.leather;
-    const surf = g.pattern && g.pattern !== 'solid' ? { map: TEX.pattern(g.pattern, g.plaid1, g.plaid2, g.plaid3, num(g.plaidScale) || 1) } : null;
+    const surf = patSurf(g);
     const shell = leather ? new THREE.MeshPhysicalMaterial({ color: g.color, roughness: f.rough, sheen: f.sheen, sheenRoughness: .6, sheenColor: new THREE.Color(g.color).lerp(new THREE.Color('#ffffff'), .2), clearcoat: (f.coat || 0) + .12, clearcoatRoughness: .45, envMapIntensity: 1.7, bumpMap: TEX.repeat(TEX.grain(fab), 7, 9), bumpScale: f.bump * 2.4, side: THREE.DoubleSide, map: TEX.mottle(), ...(surf ? { color: '#ffffff', map: surf.map } : {}) })
       : this.fabricMat(g.color, fab, false, 22, 14, surf);
     const trim = leather ? shell.clone() : new THREE.MeshPhysicalMaterial({ color: shade(g.color, -.08), roughness: .5, sheen: .2, bumpMap: TEX.repeat(TEX.grain('smooth'), 3, 1), bumpScale: .3 });
@@ -4932,6 +5246,7 @@ const Panels = {
       ${T.collar === 'qzip' ? `<div style="margin-top:10px">${this.seg('garment.zipFinish', 'Zip', T.zip, Object.entries(ZIPS).map(([k, v]) => [k, v.label]))}</div>` : ''}`}
       ${T.fleece ? `<div class="grid2" style="margin-top:10px">${this.trimColor('garment.hemColor', 'Waistband rib', T.hemCol, '= Rib')}<div></div></div>` : ''}
       <p class="hint" style="margin-top:8px">Collar, cuffs and waistband follow <b>Rib / trim</b> under Color until you set them.</p></div>
+    ${T.collar !== 'hood' ? `<div class="sec"><h4><em>T</em>Tipping<span class="r cap">collar · cuffs · hem</span></h4><div class="grid2">${this.select('garment.tipping', 'Stripes in the rib', String(T.tip || ''), Object.entries(TIPPING))}${T.tip ? `<div class="fld"><label>Tipping colour</label><input type="color" data-bind="garment.tipColor" value="${T.tipCol}"></div>` : '<div></div>'}</div></div>` : ''}
     <div class="sec"><h4><em>R</em>Rugby hoops</h4><div class="grid3">${this.select('garment.hoops', 'Hoops', T.hoops, [['', 'None'], ['body', 'Body'], ['all', 'Body + sleeves']])}${T.hoops ? `<div class="fld"><label>Hoop</label><input type="color" data-bind="garment.hoopCol" value="${T.hoopCol}"></div>${this.range('garment.hoopW', 'Width in', T.hoopW, 1, 8, .5, frac)}` : '<div></div><div></div>'}</div>
       <p class="hint" style="margin-top:6px">Bands of body colour and hoop colour, counted up from the hem.</p></div>`;
   },
@@ -4989,13 +5304,13 @@ const Panels = {
           <div class="fld" style="margin-top:10px"><label>Hardware</label><div class="seg" data-segbind="garment.hardware">${[['gunmetal', 'Gunmetal'], ['steel', 'Steel'], ['gold', 'Brass'], ['black', 'Matte black']].map(([k, v]) => `<button data-v="${k}" class="${k === (g.hardware || 'gunmetal') ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <div class="fld" style="margin-top:10px"><label>${d.category === 'satchel' ? 'Webbing trim (strap, gussets, pocket)' : 'Trim leather (handles, straps, piping)'}</label><div class="row"><input type="color" data-bind="garment.trim" value="${g.trim && g.trim !== '#EEF1F9' ? g.trim : g.color}"><span class="mono">${(g.trim && g.trim !== '#EEF1F9' ? g.trim : g.color).toUpperCase()}</span></div></div>` : `<div class="fld" style="margin-top:10px"><label>Fit</label><div class="seg" data-segbind="garment.fit">${Object.entries(FITS).map(([k, v]) => `<button data-v="${k}" class="${k === g.fit ? 'on' : ''}">${v.label}</button>`).join('')}</div></div>`}
         ${isTop(d.category) && d.pom?.sizes?.length > 1 ? `<div class="grid2" style="margin-top:10px">${this.select('garment.viewSize', 'View size', g.viewSize || d.pom.base, d.pom.sizes.map(s => [s, s + (s === d.pom.base ? ' · base' : '')]))}<div class="fld"><label>True to size</label><p class="hint" style="margin:2px 0 0">3D matches the POM at this size: chest, body and sleeve.</p></div></div>` : ''}
-        ${d.category === 'pants' ? `<div class="fld" style="margin-top:10px"><label>Cut</label><div class="seg" data-segbind="garment.pantStyle">${[['straight', 'Straight'], ['slim', 'Slim']].map(([k, v]) => `<button data-v="${k}" class="${k === (g.pantStyle || 'straight') ? 'on' : ''}">${v}</button>`).join('')}</div></div>` : ''}
+        ${d.category === 'pants' ? `<div class="fld" style="margin-top:10px"><label>Style</label><div class="seg" data-segbind="garment.pantStyle">${[['jeans', 'Jeans'], ['sweat', 'Sweatpants']].map(([k, v]) => `<button data-v="${k}" class="${k === pantStyle(g) ? 'on' : ''}">${v}</button>`).join('')}</div></div>${pantStyle(g) === 'jeans' && !g.model ? `<div style="margin-top:10px">${this.select('garment.loops', 'Belt loops', loopStyle(g), Object.entries(LOOPS).map(([k, v]) => [k, (v.group === 'DPP' ? 'DPP · ' : '') + v.label]))}</div>` : ''}` : ''}
         <div style="margin-top:10px">${this.select('garment.fabric', 'Fabric', g.fabric, Object.entries(FABRICS).filter(([k, v]) => k === g.fabric || (v.for === 'any' && !isBag(d.category)) || (isAcc(d.category) && !isBag(d.category) && v.for === 'acc') || v.for === (isBag(d.category) ? 'bag' : isTop(d.category) || isAcc(d.category) ? 'top' : d.category === 'socks' ? 'socks' : d.category === 'boxers' ? 'boxers' : 'bottom')).map(([k, v]) => [k, v.label]))}</div>
         <div class="grid2" style="margin-top:10px">${this.select('garment.finish', 'Wash / finish', g.finish || 'none', Object.entries(FINISHES).map(([k, v]) => [k, v.label]))}${this.select('garment.distress', 'Distressing', g.distress || 'none', Object.entries(DISTRESS).map(([k, v]) => [k, v.label]))}</div>
         <div class="fld" style="margin-top:12px"><label>3D model<b>${g.model ? 'Uploaded GLB' : Models.peek(d) ? 'Studio default' : 'Built-in shape'}</b></label>
           <div class="grid2"><button class="btn sm" id="mdlUp">Upload GLB</button>${g.model ? '<button class="btn sm" id="mdlRm">Remove</button>' : `<span class="hint" style="align-self:center">CLO · Marvelous · marketplace</span>`}</div>
           ${g.model || Models.peek(d) ? `<div style="margin-top:8px">${this.select('garment.modelRot', 'Facing', g.modelRot || 0, [[0, 'As exported'], [90, 'Rotate 90°'], [180, 'Rotate 180°'], [270, 'Rotate 270°']])}</div>` : ''}</div></div>
-        <div class="sec"><h4><em>B</em>Color</h4>${this.colorField('garment.color', 'Body', g.color)}${isTop(d.category) ? this.zoneSecs(d) : ''}<div class="grid2" style="margin-top:10px">${this.select('garment.pattern', 'Fabric pattern', g.pattern || 'solid', Object.entries(PATTERNS))}${g.pattern && g.pattern !== 'solid' ? this.range('garment.plaidScale', 'Scale', num(g.plaidScale) || 1, .4, 3, .1) : ''}</div>${(g.pattern && g.pattern !== 'solid') || g.doubleWB === '1' ? `<div class="grid3" style="margin-top:8px"><div class="fld"><label>Ground</label><input type="color" data-bind="garment.plaid1" value="${g.plaid1 || '#14172B'}"></div><div class="fld"><label>Stripe</label><input type="color" data-bind="garment.plaid2" value="${g.plaid2 || '#B98A4A'}"></div><div class="fld"><label>Accent</label><input type="color" data-bind="garment.plaid3" value="${g.plaid3 || '#EEF1F9'}"></div></div>` : ''}${d.category === 'pants' || d.category === 'shorts' ? `<div class="grid2" style="margin-top:10px">${this.select('garment.doubleWB', 'Double waistband', g.doubleWB || '', [['', 'No'], ['1', 'Yes']])}${g.doubleWB === '1' ? this.select('garment.wb2Style', 'Build', wb2Spec(g).style, [['boxer', 'Built-in boxer'], ['band', 'Second band']]) : ''}</div>${g.doubleWB === '1' ? (w => `<div class="grid2" style="margin-top:8px">${this.select('garment.wb2Pattern', w.style === 'boxer' ? 'Boxer fabric' : 'Band fabric', w.pattern, [['plaid', 'Plaid'], ['gingham', 'Gingham'], ['pinstripe', 'Pinstripe'], ['solid', 'Solid']])}${w.pattern === 'solid' ? `<div class="fld"><label>Solid color</label><input type="color" data-bind="garment.wb2Color" value="${w.color}"></div>` : '<div class="fld"><label>Colors</label><span class="hint">Ground / Stripe / Accent above</span></div>'}</div>
+        <div class="sec"><h4><em>B</em>Color</h4>${this.colorField('garment.color', 'Body', g.color)}${isTop(d.category) ? this.zoneSecs(d) : ''}<div class="grid2" style="margin-top:10px">${this.select('garment.pattern', 'Fabric pattern', g.pattern || 'solid', Object.entries(PATTERNS))}${g.pattern && g.pattern !== 'solid' ? this.range('garment.plaidScale', g.pattern === 'fade' ? 'Stitch size' : 'Scale', num(g.plaidScale) || 1, g.pattern === 'fade' ? .6 : .4, g.pattern === 'fade' ? 2 : 3, .1) : ''}</div>${g.pattern === 'fade' ? `<div class="grid2" style="margin-top:8px"><div class="fld"><label>Fade to</label><input type="color" data-bind="garment.fadeColor" value="${g.fadeColor || '#14172B'}"></div>${this.range('garment.fadeAt', 'Fade starts (from top)', num(g.fadeAt) || .3, .05, .85, .05)}</div>` : ''}${(g.pattern && g.pattern !== 'solid' && g.pattern !== 'fade') || g.doubleWB === '1' ? `<div class="grid3" style="margin-top:8px"><div class="fld"><label>Ground</label><input type="color" data-bind="garment.plaid1" value="${g.plaid1 || '#14172B'}"></div><div class="fld"><label>Stripe</label><input type="color" data-bind="garment.plaid2" value="${g.plaid2 || '#B98A4A'}"></div><div class="fld"><label>Accent</label><input type="color" data-bind="garment.plaid3" value="${g.plaid3 || '#EEF1F9'}"></div></div>` : ''}${d.category === 'pants' || d.category === 'shorts' ? `<div class="grid2" style="margin-top:10px">${this.select('garment.doubleWB', 'Double waistband', g.doubleWB || '', [['', 'No'], ['1', 'Yes']])}${g.doubleWB === '1' ? this.select('garment.wb2Style', 'Build', wb2Spec(g).style, [['boxer', 'Built-in boxer'], ['band', 'Second band']]) : ''}</div>${g.doubleWB === '1' ? (w => `<div class="grid2" style="margin-top:8px">${this.select('garment.wb2Pattern', w.style === 'boxer' ? 'Boxer fabric' : 'Band fabric', w.pattern, [['plaid', 'Plaid'], ['gingham', 'Gingham'], ['pinstripe', 'Pinstripe'], ['solid', 'Solid']])}${w.pattern === 'solid' ? `<div class="fld"><label>Solid color</label><input type="color" data-bind="garment.wb2Color" value="${w.color}"></div>` : '<div class="fld"><label>Colors</label><span class="hint">Ground / Stripe / Accent above</span></div>'}</div>
           <div class="grid2" style="margin-top:8px">${this.range('garment.wb2H', 'Shows above waist', w.H, .75, 4, .125, frac)}${w.style === 'boxer' ? this.range('garment.wb2E', 'Elastic height', w.E, .75, 2, .125, frac) : ''}</div>
           ${w.style === 'boxer' ? `<div class="grid2" style="margin-top:8px"><div class="fld"><label>Elastic</label><input type="color" data-bind="garment.wb2Elastic" value="${w.elastic}"></div><div class="fld"><label>Knit-in text color</label><input type="color" data-bind="garment.wb2Ink" value="${w.ink}"></div></div><div class="fld" style="margin-top:8px"><label>Knit-in text</label><input class="in" data-bind="garment.wb2Text" maxlength="40" value="${esc(g.wb2Text ?? "DON'T POSTPONE PASSION")}"></div>` : ''}`)(wb2Spec(g)) : ''}` : ''}
           ${d.category === 'shorts' && !g.model ? (b => `<div class="grid2" style="margin-top:10px">${this.select('garment.cordBrand', 'Drawcord branding', b, [['none', 'None'], ['logo', 'DPP logo'], ['text', 'Text'], ['both', 'Logo + text']])}${b !== 'none' ? `<div class="fld"><label>Branding color</label><input type="color" data-bind="garment.cordInk" value="${g.cordInk || '#14172B'}"></div>` : ''}</div>${b === 'text' || b === 'both' ? `<div class="fld" style="margin-top:8px"><label>Drawcord text</label><input class="in" data-bind="garment.cordText" maxlength="40" value="${esc(g.cordText ?? TAG_TEXT)}"></div>` : ''}<p class="hint" style="margin:6px 0 0">The cord takes the Waistband / trim color; left at the default it runs a shade off the body.</p>`)(g.cordBrand || 'none') : ''}
@@ -5073,6 +5388,7 @@ const Panels = {
       if (cat !== d.category) setCategory(d, cat);
       [...CONSTRUCTION_KEYS, 'sleeveColor', 'sleeveColorR'].forEach(k => { if (!(k in set)) g[k] = { collar: 'crew', sleeveStyle: 'setin', slvStripes: 0, slvStripeCol: '#B98A4A', slvStripePos: 'elbow', hoopCol: '#14172B', hoopW: 3, zipFinish: 'nickel' }[k] ?? ''; });
       if (!('fabric' in set)) g.fabric = newDesign(d.category).garment.fabric; // a preset is a whole look: a fabric it doesn't name goes back to the category's own (no piqué left over on a ringer)
+      if (!('pattern' in set) && g.pattern === 'fade') g.pattern = ''; // nor a knitted fade left over from the fade preset
       Object.entries(set).forEach(([k, v]) => { if (k === 'fit') { applyFitPOM(d, d.pom.fit || 'boxy', v, true); } g[k] = v; });
       syncSpec(d); touch(); Studio.build(); this.studio(); toast(`${name} applied · collar, sleeves and trim set`);
     });
@@ -5127,7 +5443,8 @@ function studioChanged(path, type) {
   if (path.startsWith('place.')) { Studio.updateDecals(); if (path.endsWith('.tech')) Panels.studio(); return; }
   if (path === 'notes' || path === 'watch.engraving' && type === 'input') return;
   if (/^garment\.tag(Color|Ink|Size|Text|Logo)$/.test(path)) tagPreview(S.current);
-  if (/^watch\.(caseMat|bezelStyle|strap|dialStyle|head)$|^garment\.(pattern|doubleWB|cordBrand|wb2Pattern|wb2Style|sockStyle|pantStyle|bagSize|hardware|sleeveLogo|tag|hangTag|hoops|slvStripes|collarFab|cuffFab)$/.test(path)) { Studio.build(); Panels.studio(); return; }
+  if (path === 'garment.loops') { syncLoopBOM(S.current); touch(); }
+  if (/^watch\.(caseMat|bezelStyle|strap|dialStyle|head)$|^garment\.(pattern|doubleWB|cordBrand|loops|tipping|wb2Pattern|wb2Style|sockStyle|pantStyle|bagSize|hardware|sleeveLogo|tag|hangTag|hoops|slvStripes|collarFab|cuffFab)$/.test(path)) { Studio.build(); Panels.studio(); return; }
   if (path === 'garment.fabric' || path === 'garment.sleeveFab' || path === 'watch.movement') { Studio.build(); return; }
   rebuildSoon();
 }
@@ -5143,6 +5460,7 @@ document.addEventListener('click', e => {
     setPath(S.current, p, seg.dataset.v); touch();
     if (p === 'garment.fit') applyFitPOM(S.current, S.current.pom.fit || 'boxy', seg.dataset.v);
     if (/^garment\.(collar|sleeveStyle|zipFinish)$/.test(p)) syncSpec(S.current);
+    if (p === 'garment.pantStyle') { applyPantStyle(S.current); syncLoopBOM(S.current); }
     Studio.build(); Panels.studio();
   }
 });
@@ -5683,11 +6001,13 @@ function csRows(d) {
   if (T.placketLen) pom.push({ key: 'PL1', code: 'PL1', desc: 'Placket length from CF neck, finished', tol: .125, base: T.placketLen, grade: 0 }, { key: 'PL2', code: 'PL2', desc: 'Placket width, finished', tol: .0625, base: T.placketW, grade: 0 });
   if (T.collar === 'qzip') pom.push({ key: 'QZ1', code: 'QZ1', desc: 'Zip opening from CF neck seam, finished', tol: .125, base: T.zipLen, grade: 0 });
   if (T.collar === 'vinsert') pom.push({ key: 'VI1', code: 'VI1', desc: 'V-insert depth from CF neck seam', tol: .125, base: 4.25, grade: 0 });
+  if (T.collar === 'vneck') pom.push({ key: 'VN1', code: 'VN1', desc: 'V-neck depth, HPS line to V point (outer edge)', tol: .25, base: T.vDepth + 1.5, grade: .125 });
   if (T.raglan) pom.push({ key: 'RG1', code: 'RG1', desc: 'Raglan seam, neck to underarm (straight)', tol: .25, base: Math.round(((pomAt(d, 'E') || 10.25) * 1.3) * 8) / 8, grade: .375 });
   if (T.stripes) pom.push({ key: 'ST1', code: 'ST1', desc: `Sleeve stripes: ${T.stripes} × width, gap 1/2"`, tol: .0625, base: .75, grade: 0 });
   if (T.hoops) pom.push({ key: 'HP1', code: 'HP1', desc: 'Rugby hoop width (each band)', tol: .125, base: T.hoopW, grade: 0 });
   if (T.collar !== 'hood' && (T.collar !== 'crew' || T.collarCol.toLowerCase() !== g.color.toLowerCase() || T.collarFab !== 'rib1'))
     bom.push({ key: 'collar', component: T.collar === 'vinsert' ? 'Collar + V-insert' : 'Collar', material: tf.rib ? tf.comp : T.collarFab === 'twill' ? 'Woven cotton twill 8 oz, fused, sewn collar' : FABRICS[g.fabric]?.label + ' (self)', supplier: '', spec: `${COLLARS[T.collar]?.label || 'Crew'} · ${cc}`, qty: T.collarFab === 'flatknit' ? 1 : .1, uom: T.collarFab === 'flatknit' ? 'pc' : 'yd', cost: 0 });
+    if (T.tip) bom.push({ key: 'tipping', component: 'Tipping yarn', material: 'Cotton yarn, dyed to match, knitted into the rib', supplier: '', spec: `${T.tip === 2 ? 'Two 3/16" stripes, 1/4" apart' : 'One 5/16" stripe'}, centred in collar, cuff and hem rib · ${T.tipCol.toUpperCase()}`, qty: 1, uom: 'set', cost: 0 });
   if (T.placketLen) {
     bom.push({ key: 'placket', component: 'Placket', material: T.collar === 'rugby' ? 'Woven cotton twill 8 oz' : 'Self fabric', supplier: '', spec: `${q(T.placketW)} × ${q(T.placketLen)} · ${colorName(T.placketCol)} ${U(T.placketCol)}`, qty: .05, uom: 'yd', cost: 0 });
     bom.push({ key: 'fuse', component: 'Placket interlining', material: 'Woven fusible, 30 gsm', supplier: '', spec: 'Both placket sides', qty: .05, uom: 'yd', cost: 0 });
@@ -5757,10 +6077,10 @@ function styleDescription(d) {
     return out;
   }
   const f = FABRICS[g.fabric] || FABRICS.jersey, fit = FITS[g.fit]?.label || 'Boxy', fabric = `${f.label.split('·')[0].trim().toLowerCase()} (${f.comp}${f.gsm ? `, ${f.gsm} gsm` : ''})`;
-  const noun = { tee: `${fit}-fit short-sleeve tee`, longsleeve: `${fit}-fit long-sleeve tee`, crewneck: `${fit}-fit crewneck sweatshirt`, hoodie: `${fit}-fit pullover hoodie`, pants: `${g.pantStyle === 'slim' ? 'Slim' : 'Straight'}-leg five-pocket pant, ${fit.toLowerCase()} fit`, shorts: `Pull-on short, ${fit.toLowerCase()} fit`, boxers: 'Boxer brief', socks: g.sockStyle === 'noshow' ? 'No-show sock' : 'Crew sock', scarf: 'Hooded wrap scarf', balaclava: 'Single-opening balaclava', duffle: 'Barrel duffle', satchel: 'Mini crossbody satchel' }[cat];
+  const noun = { tee: `${fit}-fit short-sleeve tee`, longsleeve: `${fit}-fit long-sleeve tee`, crewneck: `${fit}-fit crewneck sweatshirt`, hoodie: `${fit}-fit pullover hoodie`, pants: pantStyle(g) === 'sweat' ? 'Pull-on sweatpant, tapered leg into rib cuffs' : 'Straight-leg five-pocket jean', shorts: `Pull-on short, ${fit.toLowerCase()} fit`, boxers: 'Boxer brief', socks: g.sockStyle === 'noshow' ? 'No-show sock' : 'Crew sock', scarf: 'Hooded wrap scarf', balaclava: 'Single-opening balaclava', duffle: 'Barrel duffle', satchel: 'Mini crossbody satchel' }[cat];
   out.push(`${noun} in ${fabric}, body ${hx(g.color)}.`);
   const build = isTop(cat) ? topBuild(d) : {
-    pants: 'Five-pocket build: two scoop front pockets, two back patch pockets, coin pocket. Zip fly with shank button, five belt loops, chain-stitched hem.',
+    pants: pantStyle(g) === 'sweat' ? 'Elasticated waistband with drawcord through two CF eyelets, 3 rows channel stitch. Leg tapers into 3" 2x2 rib cuffs, gathered at the seam.' : 'Five-pocket build: two scoop front pockets, two back patch pockets, coin pocket. Zip fly with shank button, chain-stitched hem. ' + LOOPS[loopStyle(g)].spec,
     shorts: 'Elasticated waistband with drawcord, two side-seam pockets, coverstitched hem.',
     boxers: 'Jacquard elastic waistband, contoured double-layer pouch, flatlock seams throughout, coverstitched leg hems.',
     socks: `Rib cuff, Y-heel, terry footbed, hand-linked toe${g.sockAccent === '1' ? `; contrast heel and toe in ${hx(g.stitch)}` : ''}${g.sockCuff === '1' ? `; contrast cuff in ${hx(g.trim)}` : ''}${num(g.stripes) && g.sockStyle !== 'noshow' ? `; ${num(g.stripes)} athletic stripe${num(g.stripes) > 1 ? 's' : ''} below the cuff in ${hx(g.stripeCol)}` : ''}.`,
@@ -7532,7 +7852,7 @@ const Drops = {
     const g = d.garment || {};
     if (d.category === 'watch') { const W = watchSpec(d); return W.head === 'shock' ? `Shock resin · ${W.dia} mm · ${W.display === 'anadigi' ? 'Ana-digi' : 'Digital'}` : `${CASE_SHAPES[W.shape]} ${W.dia} mm · ${W.caseMat === 'wood' ? WOODS[W.caseWood]?.label : CASE_MATS[W.caseMat]?.label || 'Steel'} · ${STRAPS[W.strap]}`; }
     const f = FABRICS[g.fabric], fab = f ? f.label.split('·')[0].trim() + (f.gsm ? ` · ${f.gsm} gsm` : '') : '';
-    const cut = isTop(d.category) ? (FITS[g.fit]?.label || 'Boxy') + ' fit' : d.category === 'pants' ? (g.pantStyle === 'slim' ? 'Slim' : 'Straight') + ' leg' : '';
+    const cut = isTop(d.category) ? (FITS[g.fit]?.label || 'Boxy') + ' fit' : d.category === 'pants' ? (pantStyle(g) === 'sweat' ? 'Cuffed sweatpant' : 'Straight leg') : '';
     return [CATS[d.category].label, fab, cut].filter(Boolean).join(' · ');
   },
   compLine(d) { return d.category === 'watch' ? watchSpec(d).movement || '' : FABRICS[d.garment?.fabric]?.comp || ''; },
