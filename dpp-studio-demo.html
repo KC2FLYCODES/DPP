@@ -3790,11 +3790,16 @@ const Studio = {
     const si = new THREE.InstancedMesh(st, thread, spots.length); spots.forEach((m, i) => si.setMatrixAt(i, m)); si.userData.zone = 'body'; this.root.add(si);
     // snaps: a domed cap with a rolled rim on a flat ring, facing out of the cloth
     const metal = new THREE.MeshPhysicalMaterial({ color: Zp.c, metalness: 1, roughness: Math.max(.18, Zp.r - .08), envMap: this.envStudio, envMapIntensity: 2, clearcoat: .2, clearcoatRoughness: .25 });
+    // the cap's dome carries the DPP mark, struck into the metal: darker and lower than the polished dome, inside a struck ring
+    const stamp = (bg, ink) => { const tx = new THREE.CanvasTexture(TEX.canvas(256, 256, x => { x.fillStyle = bg; x.fillRect(0, 0, 256, 256); x.strokeStyle = ink; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.stroke(); Mark.draw(x, 128, 130, 138, 88, ink); })); tx.userData.own = true; return tx; };
+    const capTex = stamp('#ffffff', '#5a5a5a'); capTex.colorSpace = THREE.SRGBColorSpace;
+    const capM = new THREE.MeshPhysicalMaterial({ color: Zp.c, metalness: 1, roughness: Math.max(.18, Zp.r - .08), envMap: this.envStudio, envMapIntensity: 2, clearcoat: .2, clearcoatRoughness: .25, map: capTex, bumpMap: stamp('#a0a0a0', '#2a2a2a'), bumpScale: 4 });
     const r = 7.5 * mm, h = 2.6 * mm, cap = new THREE.LatheGeometry([[r * .96, 0], [r, h * .28], [r * .95, h * .55], [r * .78, h * .82], [r * .45, h * .96], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 40); cap.rotateX(Math.PI / 2);
+    { const P2 = cap.attributes.position, U = []; for (let i = 0; i < P2.count; i++) U.push(P2.getX(i) / (2 * r) + .5, P2.getY(i) / (2 * r) + .5); cap.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); } // flat across the dome, mark upright
     const ring = new THREE.TorusGeometry(r * .98, .45 * mm, 8, 40), hemH = (pomAt(d, 'P') || 3) / 10;
     const y0 = yS - .045, y1 = yE + hemH * .5;
     for (let k = 0; k < T.snaps; k++) { const y = lerp(y0, y1, k / Math.max(1, T.snaps - 1)), z = zp(y) + .0012 + .0023, x = xe + .042;
-      const c = this.add(cap.clone(), metal); c.position.set(x, y, z); const rg = this.add(ring.clone(), metal, false); rg.position.set(x, y, z + .2 * mm); c.userData.zone = rg.userData.zone = 'placket'; }
+      const c = this.add(cap.clone(), capM); c.position.set(x, y, z); const rg = this.add(ring.clone(), metal, false); rg.position.set(x, y, z + .2 * mm); c.userData.zone = rg.userData.zone = 'placket'; }
   },
   // Sock zones painted in the shader by world position: heel cup, toe, cuff band, athletic stripes.
   // Works on any sock mesh (feet point +z) and layers over the body colour or a fabric pattern.
