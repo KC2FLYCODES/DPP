@@ -2811,6 +2811,7 @@ const Studio = {
     for (let y = yS - .01; y >= yE; y -= .01) { const z = cz(y); if (z === null) continue; const t = THREE.MathUtils.smoothstep(yS - y, 0, .07); P.push(new V(0, y, z + .007 + (last.z - z0 - .007) * (1 - t))); }
     // never under the body: find the outermost surface in front of each point (march in from the front) and sit on it
     const C = this._bc; if (C) P.forEach(p => { let z = p.z + .12; while (z > p.z - .01 && C.dist(p.x, p.y, z, .004) >= .004) z -= .002; if (z > p.z - .01) p.z = Math.max(p.z, z + .004 + .007); });
+    if (T.fullZip) { const rc = new THREE.Raycaster(), D = new V(0, 0, -1), bm = this.modelMeshes.reduce((a, b) => a.geometry.attributes.position.count > b.geometry.attributes.position.count ? a : b); P.forEach(p => { if (p.y > yS - .25) return; let m = -9; [-.03, 0, .03].forEach(x => { rc.set(new V(x, p.y, 20), D); const h = rc.intersectObject(bm, false)[0]; if (h) m = Math.max(m, h.point.z); }); if (m > -9) p.z = Math.max(p.z, m + .007); }); } /* hoodie block: no body cloud, and the blurred chest field sits under the pocket bag; the zip rides the real outer surface */
     for (let pass = 0; pass < 3; pass++) for (let k = 1; k < P.length - 1; k++) P[k].z = Math.max(P[k].z, (P[k - 1].z + P[k + 1].z) / 2 - .001); // no dips between samples
     if (P.length < 4) return;
     // Built at true #5 metal size (1 unit = 10 in, so 1 mm = .00394): a 6.4 mm chain of domed teeth, each side's row
@@ -2859,7 +2860,7 @@ const Studio = {
     else if (kind === 'leather') { // a folded leather tab through a small metal link, debossed, edge-stitched
       const lk = new THREE.TorusGeometry(2.4 * mm, .55 * mm, 8, 20); lk.scale(1, 1.5, 1); lk.translate(0, -2.6 * mm, .4 * mm); put(lk, metal);
       const lw = 4.2 * mm, ll = 34 * mm, ls = new THREE.Shape(); ls.moveTo(-lw, -5 * mm); ls.lineTo(lw, -5 * mm); ls.lineTo(lw, -ll + lw); ls.quadraticCurveTo(lw, -ll, 0, -ll); ls.quadraticCurveTo(-lw, -ll, -lw, -ll + lw); ls.closePath();
-      const lc = new THREE.Color(T.pullCol), lm = new THREE.MeshPhysicalMaterial({ color: lc, roughness: .58, clearcoat: .25, clearcoatRoughness: .55, bumpMap: engrave(T.pullText, lw / mm, ll, '#9a9a9a', '#4a4a4a', false), bumpScale: 3.5 });
+      const lc = new THREE.Color(T.pullCol), lm = new THREE.MeshPhysicalMaterial({ color: lc, roughness: .58, clearcoat: .25, clearcoatRoughness: .55, map: engrave(T.pullText, lw / mm, ll / mm, '#ffffff', '#4d4d4d', false), bumpMap: engrave(T.pullText, lw / mm, ll / mm, '#9a9a9a', '#3a3a3a', false), bumpScale: 6 }); lm.map.colorSpace = THREE.SRGBColorSpace; // a debossed mark is pressed and burnished: darker as well as lower
       put(ext(ls, 1.6, .5), lm);
       const sg = new THREE.CapsuleGeometry(.22 * mm, 1.6 * mm, 2, 5), sp = []; for (let yy = -7; yy > -ll / mm + 5; yy -= 2.6) [-1, 1].forEach(s2 => sp.push(new THREE.Matrix4().makeTranslation(s2 * (lw - .9 * mm), yy * mm, 2.15 * mm)));
       const si = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ color: shade(T.pullCol, lum(T.pullCol) > .45 ? -.3 : .35), roughness: .8 }), sp.length); sp.forEach((m, i) => si.setMatrixAt(i, PM.clone().multiply(m))); this.root.add(si); }
@@ -2871,7 +2872,7 @@ const Studio = {
       const cap = new THREE.SphereGeometry(2.2 * mm, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); cap.translate(0, -36 * mm, .6 * mm); put(cap, metal); }
     else { // DPP tab: rounded, a slot at the top, the engraving debossed on its face
       const pw = 4.6 * mm, pl = 31 * mm, ps = new THREE.Shape(); ps.moveTo(-pw, -pl + pw); ps.quadraticCurveTo(-pw, -pl, 0, -pl); ps.quadraticCurveTo(pw, -pl, pw, -pl + pw); ps.lineTo(pw * .82, -2.5 * mm); ps.quadraticCurveTo(pw * .8, 0, 0, 0); ps.quadraticCurveTo(-pw * .8, 0, -pw * .82, -2.5 * mm); ps.closePath(); slot(ps, -3.2);
-      const pm = metal.clone(); pm.bumpMap = engrave(T.pullText || ' ', pw / mm, pl / mm); pm.bumpScale = 3.2; put(ext(ps, .9), pm); }    // below the neck seam: the turned edges of the opening, edge-stitched, closing in a bar tack
+      const pm = metal.clone(); pm.bumpMap = engrave(T.pullText || ' ', pw / mm, pl / mm); pm.bumpScale = 4; pm.map = engrave(T.pullText || ' ', pw / mm, pl / mm, '#ffffff', '#8a8a8a'); pm.map.colorSpace = THREE.SRGBColorSpace; put(ext(ps, .9), pm); }    // below the neck seam: the turned edges of the opening, edge-stitched, closing in a bar tack
     let acc = 0; for (let i = 1; i < line.length; i++) acc += P[i].distanceTo(P[i - 1]);
     const k0 = Math.max(0, Math.round(acc / L * NS) - 3), col = g.color; // starts tucked under the collar's skirt, so its top end never shows
     const lm = this.fabricMat(col, g.fabric, false, 30, 18); if (this.zfx?.fx) fabricFX(lm, { ...this.zfx.fx, edge: false });
@@ -2882,6 +2883,24 @@ const Studio = {
     if (NS - k0 > 8) { const y0 = k0 / NS * L + .01, y1 = L - .012; [-1, 1].forEach(s => { for (let y = y0; y < y1; y += S3) { const f = at(y / L); spots.push(basis(f).setPosition(f.p.clone().addScaledVector(X, s * .022).addScaledVector(f.n, .0026))); } });
       const fl = at(1), acr = fl.t.clone(); for (let a = -.022; a <= .0221; a += S3) spots.push(new THREE.Matrix4().makeBasis(acr, X, fl.n).setPosition(fl.p.clone().addScaledVector(fl.t, .004).addScaledVector(X, a).addScaledVector(fl.n, -.0056))); } // bar tack under the bottom stop
     if (spots.length) { const si = new THREE.InstancedMesh(st, thread, spots.length); spots.forEach((m, i) => si.setMatrixAt(i, m)); this.root.add(si); }
+    if (T.fullZip) { try { this.splitPocket(thread); } catch (e) { console.error('[zip] pocket', e); } }
+  },
+  // Full-zip hoodie: the kangaroo pocket is cut in two halves at the zip. The pocket is found as the double layer on the
+  // front (two surfaces within 1/2" of each other along a ray); each half gets a finished inner edge beside the zip
+  // facing (a soft turned edge), a row of edge-stitching down it, and a bar tack at the top and bottom corners.
+  splitPocket(thread) {
+    const V = THREE.Vector3, rc = new THREE.Raycaster(), D = new V(0, 0, -1), body = this.modelMeshes.reduce((a, b) => a.geometry.attributes.position.count > b.geometry.attributes.position.count ? a : b);
+    const front = (x, y) => { rc.set(new V(x, y, 5), D); const h = rc.intersectObject(body, false); if (!h.length) return null; const z0 = h[0].point.z; return { p: h[0].point, n: h[0].face ? h[0].face.normal.clone().transformDirection(body.matrixWorld) : new V(0, 0, 1), two: h.filter(q => z0 - q.point.z < .04).length > 1 }; };
+    const X0 = .068, rows = []; for (let y = this.slv.torsoHem; y < this.slv.hps; y += .01) { const f = front(X0 + .02, y); rows.push([y, !!f?.two]); }
+    // the longest run of double layer below the chest = the pocket (the rib waistband is a short run at the very bottom)
+    let best = null, s = null; rows.forEach(([y, two], i) => { if (two && s === null) s = y; if ((!two || i === rows.length - 1) && s !== null) { const e = two ? y : y - .01; if (e - s > .25 && (!best || e - s > best[1] - best[0])) best = [s, e]; s = null; } });
+    if (!best) return; const [yB, yT] = [best[0] + .02, best[1] - .005], mm = .003937;
+    const sp = [], st = new THREE.CapsuleGeometry(.32 * mm, 2.2 * mm, 2, 5), P = 3.2 * mm;
+    [-1, 1].forEach(sd => { const pts = []; for (let y = yT; y >= yB; y -= .004) { const f = front(sd * X0, y); if (f) pts.push(f); }
+      let acc = P / 2; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = a.p.distanceTo(b.p); if (L > .03) { acc = P / 2; continue; } while (acc < L) { const q = a.p.clone().lerp(b.p, acc / L), n = a.n, t = b.p.clone().sub(a.p).normalize(), x = t.clone().cross(n).normalize(); sp.push(new THREE.Matrix4().makeBasis(x, t, x.clone().cross(t)).setPosition(q.addScaledVector(n, .0024))); acc += P; } acc -= L; }
+      [yT - .006, yB + .006].forEach(y => { const f = front(sd * (X0 + .006), y); if (!f) return; for (let k = -4; k <= 4; k++) sp.push(new THREE.Matrix4().makeBasis(new V(0, 1, 0), new V(1, 0, 0), new V(0, 0, 1)).setPosition(f.p.clone().add(new V(sd * k * .0011, 0, 0)).addScaledVector(f.n, .0026))); }); }); // bar tacks
+    if (sp.length) { const si = new THREE.InstancedMesh(st, thread, sp.length); sp.forEach((m, i) => si.setMatrixAt(i, m)); si.name = 'Pocket split'; this.root.add(si); }
+    this._pocket = { yB, yT };
   },
   // Varsity front: a self-fabric placket from the collar to the bottom of the waistband, left front over right (as worn,
   // the wearer's left is +x) with its turned edge stepping down onto the under layer, edge-stitched, and ring-prong snap
