@@ -181,3 +181,9 @@ To use your own (CLO, Marvelous, marketplace), go to 3D Studio → Piece → **U
 `index.html` · `style.css` · `script.js` · `assets/` (logo, favicon, models). No build step. Three.js loads from jsDelivr.
 `firestore.rules` holds the team cloud security rules. `experimental/team-harness.html` is the two-user sync test (needs the local servers on :8787 and :8788).
 `dpp-studio-demo.html` is a single-file version of the app (device-only mode). 3D garments only load when it sits next to the `assets/` folder.
+
+## Kendrick's Dec 22 2026 list
+
+- **Sleeve artwork.** Sleeves (section under Sleeves → Sleeve logo) now take **Your artwork (upload)** or **Custom text** as well as the DPP mark and wordmark: upright or running down the sleeve, width up to 14", distance below the shoulder seam, left / right / both, screen print or embroidery. The image is kept with the design and syncs to the team cloud like any other asset. For art anywhere else (elbow, cuff, back yoke), the Logos, text & patches section still places it wherever you click.
+- **Button-up shirt** (new silhouette, code BU): long-sleeve block with a point collar on a stand, a full-length button placket (7 buttons) and barrel cuffs with a button, a patch chest pocket (plaid matched). New **Brushed flannel · 6.5 oz** fabric and a **Flannel shirt** preset in plaid. The plaid runs on across the placket and sleeves at the body's own scale. Tech pack: shirt POM (placket length, cuff height, shirttail), BOM (interlining, front + cuff buttons) and shirt construction (felled seams, yoke, barrel cuffs, shirttail hem).
+- **Visible stitching** on every top: hem and sleeve-hem coverstitch (twin needle), cuff and waistband seams, neck coverstitch and armhole topstitch, drawn in the Stitch colour (= Body gives a tonal thread). Toggle under Colour → Topstitching.
