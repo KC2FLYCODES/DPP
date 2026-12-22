@@ -42,6 +42,7 @@ Further changes, December 2026, made in Blender:
 
 ## Libraries and fonts
 - [three.js](https://threejs.org) (MIT), loaded from jsDelivr.
+- [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) by Garrett Johnson (MIT), loaded from jsDelivr to speed up raycasts.
 - Fonts: Archivo Black, Archivo, Inter, Anton, Instrument Serif, UnifrakturMaguntia and JetBrains Mono, via Google Fonts (SIL Open Font License).
 
 ## Brand
