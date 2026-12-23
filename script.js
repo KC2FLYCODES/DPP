@@ -726,7 +726,7 @@ const MODEL_NO_NORMAL = ['pants', 'balaclava']; // balaclava: its baked map carr
 const MODEL_ROT = { balaclava: -90 };
 // Normal maps whose baked fabric grain was blurred in the file (Blender, dpp-render/refine_models.py: 3 and 6 px at 1024;
 // the longsleeve's was a 1 cm rib knit, wrong under any jersey). Ours keeps more of the fine knit scale on these.
-const MODEL_SOFT_NORMAL = ['crewneck', 'crewneck-open', 'longsleeve'];
+const MODEL_SOFT_NORMAL = ['crewneck', 'crewneck-open', 'longsleeve', 'shirt']; // shirt.glb: dpp-render/shirt_build.py, the longsleeve block with a shirttail hem and a back yoke seam
 // Open-neck variants (dpp-render/open_neck.py): the modelled crew rib, a rolled fold that read as a ring round the base of
 // a stand collar, is smoothed into the shoulder line. Used only under collars built in geometry; the plain crew keeps its rib.
 // Values are HPS fractions rescaled for the variant's lower top, so the piece calibrates to the same size as the original.
@@ -737,7 +737,7 @@ const HEAD_LIFT = .05; // model heads sit slightly above our dial so the hands c
 const Models = {
   cache: new Map(), // key -> THREE.Object3D | null (null = not available); absent while loading
   pending: new Map(),
-  file(d) { const g = d.garment; if (d.category === 'jacket') return 'crewneck-open'; if (d.category === 'shirt') return 'longsleeve'; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : MODEL_OPEN[d.category] && OPEN_COLLARS.includes(g.collar) ? d.category + '-open' : d.category; },
+  file(d) { const g = d.garment; if (d.category === 'jacket') return 'crewneck-open'; if (d.category === 'shirt') return 'shirt'; return d.category === 'socks' && g.sockStyle === 'noshow' ? 'socks-noshow' : MODEL_OPEN[d.category] && OPEN_COLLARS.includes(g.collar) ? d.category + '-open' : d.category; },
   key(d) { return d.garment.model ? 'asset:' + d.garment.model : 'file:' + this.file(d); },
   peek(d) { return this.cache.get(this.key(d)); },
   load(d) {
@@ -2909,6 +2909,17 @@ const Studio = {
       const ins = .006, side = [], N2 = 40; for (let k = 0; k <= N2; k++) { const s = k / N2; let u, r; if (s < .4) { u = ins / w; r = .03 + (s / .4) * .97; } else if (s < .6) { u = lerp(ins / w, 1 - ins / w, (s - .4) / .2); r = 1; } else { u = 1 - ins / w; r = 1 - ((s - .6) / .4) * .97; } const p = at(u, Math.min(r, .985)); if (p) side.push(p); }
       if (side.length > 4) line(side);
       [.025, .075].forEach(dy => { const row = []; for (let k = 0; k <= 12; k++) { const p = at(.02 + .96 * k / 12, dy / h); if (p) row.push(p); } if (row.length > 4) line(row); });
+    }
+    // ---- back yoke (shirt.glb carries the seam, pressed in 4 1/2" below the back neck on the 28" block): two rows of
+    // topstitch on the yoke side, 1/16" and 1/4" above the seam, from armhole to armhole, on the back surface
+    if (Models.file(d) === 'shirt' && !d.garment.model) {
+      const yS = hps - this.P.h * 4.5 / 28, xa = Math.max(.6, (pomAt(d, 'D') || 18) / 20 * .96), rc = new THREE.Raycaster();
+      const backAt = (x, y) => { rc.set(new V(x, y, -20), new V(0, 0, 1)); const h = rc.intersectObjects(this.modelMeshes, false)[0]; return h ? new V(x, y, h.point.z - .0009) : null; };
+      const st = new THREE.CapsuleGeometry(.3 * mm, 2 * mm, 2, 5), M = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V(0, 1, 0), list = [];
+      [.0625, .25].forEach(dy => { const P = []; for (let k = 0; k <= 40; k++) { const p = backAt(-xa + 2 * xa * k / 40, yS + dy / 10); if (p) P.push(p); } if (P.length < 8) return;
+        const curve = new THREE.CatmullRomCurve3(P), n = Math.max(2, Math.floor(curve.getLength() / (3.2 * mm)));
+        for (let k = 1; k < n; k++) { const p = curve.getPointAt(k / n), tg = curve.getTangentAt(k / n); q.setFromUnitVectors(Y, tg); list.push(M.clone().compose(p, q, new V(1, 1, 1))); } });
+      if (list.length) { const im = new THREE.InstancedMesh(st, thread, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.userData.zone = 'body'; this.root.add(im); }
     }
     // ---- cuff closure (CUFF_CLOSE). A barrel cuff closes on the outer side of the wrist; the closure sits there, on the
     // overlap, with the overlap's edge-stitched fold running down beside it, so a front or 3/4 view reads it.

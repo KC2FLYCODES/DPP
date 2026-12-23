@@ -33,6 +33,7 @@ Further changes, December 2026, made in Blender:
 
 "Hand" by Artec 3D (artec3d.com), licensed under Creative Commons Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/), per the license file shipped with the download (the web page lists CC BY 4.0).
 **Changes made** (Blender, `dpp-render/hand_build.py`, December 2026): mirrored from a right hand to a left hand, fingers and thumb re-posed to a relaxed watch-wearing pose, the flat wrist cap replaced with a modelled forearm, decimated from 800k to 26k triangles, and a 2048 px normal map baked from the posed high-resolution scan with procedural skin pores on the forearm.
+- `shirt.glb` (new, derived from `longsleeve.glb`, same author and license; `dpp-render/shirt_build.py`): one flat subdivision, the lower body reshaped into a shirttail hem (lowest at CF and CB, rising 2" to the side seams), and a back yoke seam cut and pressed in 4 1/2" below the back neck. Used for the button-up.
 - `hoodie.glb`: body surface smoothed and simplified from 133k to 74k vertices.
 - `crewneck.glb` and `longsleeve.glb`: color and emission textures removed, and normal maps blurred.
 - `balaclava.glb`: normal map removed.

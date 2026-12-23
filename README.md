@@ -86,6 +86,9 @@ A **Jacket** silhouette in two styles (**N · Collar & ribs → Jacket**), both 
 - **Fit reference block** (tees, crewnecks, hoodies, under Fit): compare the DPP block against the published garment measurements of trend-setting boxy and oversized pieces (Represent Owners Club tee and hoodie, Cole Buxton CB Initial tee and Italic hoodie). Gold marks a point outside tolerance; **Match this block** sets chest, length, shoulder and sleeve with the grade, and Undo reverts. The tech pack prints the reference next to the DPP spec at every size as the fit intent.
 - **Sample match sheet** (tech pack page): every designed element (fabric, fit, colours, collar, cuffs, trims, zips, prints, placements, labels, key measurements, construction) with its spec, how the factory checks it on the sample, and a DPP approval. An approval records who and when, and turns into "changed since approval" if that element is edited later, so the factory never builds from an old sign-off.
 
+## Button-up block (Dec 22 2026)
+- The button-up now has its own 3D block, `shirt.glb`, built in Blender from the long-sleeve: a real **shirttail hem** (lowest at centre front and back, sweeping up 2" into the side seams, as POM R1 / R2 specify) and a **back yoke** seam 4 1/2" below the back neck, pressed in as a lapped seam with two rows of topstitch on the yoke side. Rebuild with `dpp-render/shirt_build.py`.
+
 ## Suppliers (06)
 An internal supplier database with vetting, lookup and a finder.
 - **Record:** status (Lead → Contacted → Vetting → Sampling → Approved → Preferred, or Paused / Rejected), contact, website + directory listing, location with straight-line miles to Danville, Greensboro and Raleigh, capabilities (types, what they make, techniques, fabrics), MOQ, sample and bulk days, deposit, pricing notes, certificates (with expiry and a *verified at source* tick), an 8-step vetting checklist, red flags, a weighted scorecard, a sample log, and **Used in** (designs linked to it).
