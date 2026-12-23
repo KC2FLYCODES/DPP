@@ -625,3 +625,11 @@ kbd{font:500 10px var(--f-mono);padding:1px 5px;border:1px solid var(--line-2);b
   body.ls-print .ls-page{box-shadow:none;margin:0;width:11in;height:8.5in;page-break-after:always;break-after:page}
   body.ls-print .ls-page:last-child{page-break-after:auto;break-after:auto}
 }
+
+/* sample match sheet: per-element approval stamps */
+.tp-match td { vertical-align: top; }
+.tp-match .tp-ok { color: #2f6b3a; font-weight: 600; display: block; }
+.tp-match .tp-chg { color: #a4472b; font-weight: 600; display: block; }
+.tp-match .tp-open { color: #8a8577; display: block; }
+.tp-match tr.changed td { background: #fbefe9; }
+.tp-match .tp-add { margin-top: 4px; }

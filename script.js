@@ -13,6 +13,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Raycasts against the 50k-vertex garment meshes (stitch rows, zips, pockets, loops) go through a bounding-volume tree
 // (three-mesh-bvh, MIT): built once per geometry on first use, rebuilt if its vertices move. If the CDN is unreachable the
 // studio still works, just with three.js's plain (slower) raycast.
@@ -820,6 +821,53 @@ const FIT_POM = {
   boxy: {},
   regular: { A: 1, B: -1.5, C: -1.5, D: -1.5, E: -.5, F: -.5, H: -.25 },
   oversized: { A: 1.5, B: 2.5, C: 2.5, D: 3.5, E: 1, F: 1, G1: 1.5, H: .25, longG1: 1 },
+};
+// Fit reference blocks: published garment (flat) measurements of trend-setting boxy and oversized pieces, read from each
+// brand's own product-page size table in December 2026, inches. A reference is a comp sample on paper: the studio compares
+// the DPP spec against it, can set the body to match, and the tech pack shows it to the factory as the fit intent. Chest is
+// the brand's chest width (pit to pit); length is as the brand measures it (Represent: front body length).
+const FIT_REFS = {
+  'rep-oc-tee': { cat: ['tee'], brand: 'Represent', name: 'Owners Club T-Shirt', fit: 'Boxy, cropped', dpp: 'boxy', src: 'representclo.com, Owners Club T-Shirt size table', sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    B: [22.9, 23.4, 24.4, 25.6, 26.8, 28.0], A: [25.8, 26.0, 26.4, 27.0, 27.6, 28.1], G1: [8.2, 8.3, 8.5, 8.7, 8.9, 9.1], note: 'Wide body, short length, 160 g slub jersey, 1x1 rib collar, twin-needle cuffs and hem.' },
+  'cb-initial-tee': { cat: ['tee'], brand: 'Cole Buxton', name: 'CB Initial T-Shirt', fit: 'Heavyweight boxy', dpp: 'boxy', src: 'colebuxton.com, CB Initial T-Shirt size table', sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    B: [22.6, 23.2, 23.8, 24.4, 25, 25.6], A: [26, 26.6, 27.2, 27.8, 28.3, 28.9], D: [21.5, 22.2, 23, 23.8, 24.6, 25.4], G1: [7.7, 7.9, 8.1, 8.3, 8.5, 8.7], note: 'Heavyweight boxy block: dropped shoulder, short sleeve, length just past the belt.' },
+  'rep-oc-hood': { cat: ['hoodie', 'crewneck'], brand: 'Represent', name: "Owners' Club Hoodie", fit: 'Relaxed oversized, slightly cropped', dpp: 'oversized', src: 'representclo.com, Owners Club Hoodie size table', sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    B: [23.3, 23.8, 24.8, 26.0, 27.2, 28.3], A: [28.0, 28.1, 28.5, 29.1, 29.7, 30.3], G1: [24.8, 24.8, 24.8, 24.8, 24.8, 24.8], note: 'Dropped shoulder, full sleeve, slightly cropped body, rib cuffs and hem. Sleeve published as one length for every size.' },
+  'cb-italic-hood': { cat: ['hoodie', 'crewneck'], brand: 'Cole Buxton', name: 'Italic Cole Buxton Hoodie', fit: 'Shrunken: wide and short', dpp: 'boxy', src: 'colebuxton.com, Italic Cole Buxton Hoodie size table', sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    B: [23.2, 24, 24.8, 25.6, 26.4, 27.2], A: [23.4, 24.4, 25.8, 26.4, 27.4, 28.3], D: [23, 23.8, 24.6, 25.4, 26.2, 27], G1: [21.5, 21.9, 22.2, 22.6, 23, 23.4], note: 'Heavy American fleece, garment washed, twin-needle cover-stitched side seams; wide body cut short.' },
+};
+const FitRef = {
+  CODES: [['B', 'Chest ½'], ['A', 'Body length'], ['D', 'Shoulder'], ['G1', 'Sleeve']],
+  list(d) { return Object.entries(FIT_REFS).filter(([, r]) => r.cat.includes(d.category)); },
+  get(d) { const k = d.pom?.ref; return k && FIT_REFS[k] && FIT_REFS[k].cat.includes(d.category) ? FIT_REFS[k] : null; },
+  at(r, code, size) { const i = r.sizes.indexOf(size); return i < 0 || !r[code] ? null : r[code][i]; },
+  rows(d, size) { const r = this.get(d); if (!r) return []; size ||= d.garment?.viewSize || d.pom.base;
+    return this.CODES.map(([c, l]) => { const p = d.pom.rows.find(x => x.code === c), ref = this.at(r, c, size); if (!p || ref == null) return null; const v = pomAt(d, c, size); return { c, l, v, ref, dv: v - ref, tol: num(p.tol) }; }).filter(Boolean); },
+  // set the body to the reference: base-size values, and a grade from the reference's own S to XL spread
+  match(d) { const r = this.get(d); if (!r) return 0; let n = 0;
+    this.CODES.forEach(([c]) => { const p = d.pom.rows.find(x => x.code === c), ref = this.at(r, c, d.pom.base); if (!p || ref == null) return;
+      p.base = Math.round(ref * 8) / 8; const s = this.at(r, c, 'S'), xl = this.at(r, c, 'XL'); if (s != null && xl != null) p.grade = Math.round((xl - s) / 3 * 8) / 8; n++; });
+    if (d.category === 'tee') { const C = d.pom.rows.find(x => x.code === 'C'), B = d.pom.rows.find(x => x.code === 'B'); if (C && B) { C.base = B.base; C.grade = B.grade; } } // a boxy tee hangs straight: sweep = chest
+    d.garment.fit = r.dpp; d.pom.fit = r.dpp; d.pom.refAt = today(); return n; },
+  ui(d) {
+    const L = this.list(d); if (!L.length || !d.pom?.rows) return ''; const r = this.get(d), sz = d.garment?.viewSize || d.pom.base;
+    const rows = this.rows(d, sz), q = v => (v > 0 ? '+' : v < 0 ? '−' : '') + frac(Math.abs(v)) + '"';
+    return `<div class="fld" style="margin-top:10px"><label>Fit reference block</label>
+      <select class="in" data-fitref><option value="">None · DPP block only</option>${L.map(([k, x]) => `<option value="${k}" ${d.pom.ref === k ? 'selected' : ''}>${esc(x.brand)} · ${esc(x.name)} (${esc(x.fit)})</option>`).join('')}</select>
+      ${r ? `<table class="mini-tbl" style="width:100%;margin-top:6px;font-size:11px;border-collapse:collapse"><tr style="opacity:.7"><td>${esc(sz)}</td><td style="text-align:right">DPP</td><td style="text-align:right">Ref</td><td style="text-align:right">Δ</td></tr>
+        ${rows.map(x => `<tr><td>${x.l}</td><td style="text-align:right">${frac(x.v)}"</td><td style="text-align:right">${frac(x.ref)}"</td><td style="text-align:right;color:${Math.abs(x.dv) > x.tol ? 'var(--gold,#B98A4A)' : 'inherit'}">${Math.abs(x.dv) < .0625 ? '·' : q(x.dv)}</td></tr>`).join('')}</table>
+        <button class="btn sm block" data-fitmatch style="margin-top:6px;width:100%" title="Sets chest, length${r.D ? ', shoulder' : ''} and sleeve to the reference">Match this block</button>
+        <p class="hint" style="margin:4px 0 0">${esc(r.note)} Published garment measurements, ${esc(r.src)}. Gold = outside the POM tolerance. Matching sets the base size and grade; Undo reverts.</p>` : `<p class="hint" style="margin:4px 0 0">Compare this piece against the published measurements of a trend-setting ${d.category === 'tee' ? 'boxy tee' : 'oversized fleece'} block, then match it in one click.</p>`}</div>`;
+  },
+  // tech pack: the reference as the factory's fit intent, every size side by side with the DPP spec
+  tech(d) {
+    const r = this.get(d); if (!r) return '';
+    const sizes = d.pom.sizes.filter(s => r.sizes.includes(s)), codes = this.CODES.filter(([c]) => r[c] && d.pom.rows.some(x => x.code === c));
+    return `<h3 style="margin-top:18px">Fit reference block <em>${esc(r.brand)} · ${esc(r.name)} · ${esc(r.fit)}</em></h3>
+      <table class="tp-tbl"><thead><tr><th style="width:18%">POM</th>${sizes.map(s => `<th class="num">${s} · DPP</th><th class="num" style="opacity:.65">${s} · ref</th>`).join('')}</tr></thead>
+      <tbody>${codes.map(([c, l]) => `<tr><td>${c} · ${l}</td>${sizes.map(s => `<td class="num">${frac(pomAt(d, c, s))}</td><td class="num" style="opacity:.65">${frac(this.at(r, c, s))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="tp-small" style="margin-top:6px">The fit intent for this style is the reference block above: the same proportion of width to length, ${esc(r.fit.toLowerCase())}. Build to the DPP column; the reference is published garment measurements (${esc(r.src)}${d.pom.refAt ? ', matched ' + esc(d.pom.refAt) : ''}) and is shown for proportion only. Measuring methods differ between brands: if the first sample's proportion reads differently from the reference, flag it before grading.</p>`;
+  },
 };
 function applyFitPOM(d, from, to, quiet) {
   if (!isTop(d.category)) return;
@@ -4808,18 +4856,206 @@ const Studio = {
     if (isBottom(d.category)) { const box = new THREE.Box3(); this.root.traverse(o => { if (o.isMesh && !o.userData.noFit) box.expandByObject(o); }); const t = new V(this.center.x, box.max.y - (box.max.y - box.min.y) * .08, this.center.z), dir = new V(.5, .3, .81).normalize(); return { p: t.clone().addScaledVector(dir, (this.fit || 2) * 1.1), t, label: 'Detail · waistband' }; }
     return null;
   },
-  async captureRenders(silent) {
+  // Tech pack renders. Traced photo renders by default; quick = the live renderer's snapshots (also the fallback when the
+  // tracer can't run here). Sending to a supplier (silent) skips the trace when the saved set already matches this spec.
+  async captureRenders(silent, quick) {
     const d = S.current; if (!d) return;
     if (!this.ok) this.init(); if (!this.root.children.length) this.build();
+    const sig = this.renderSig(d);
+    if (!quick && silent && d.rendersQ === 'photo' && d.rendersSig === sig && d.renders?.front) return;
+    if (!quick) {
+      try { const ph = await this.photoRenders(d, silent);
+        if (ph) { d.renders = ph; d.rendersQ = 'photo'; d.rendersSig = sig; const bg0 = this.scene.background.clone(); d.thumb = this.snap('three', 760); this.scene.background.copy(bg0); touch(); if (!silent) toast('Photo renders saved to the tech pack'); return; }
+        if (!silent) return toast('Photo renders cancelled. The tech pack keeps its last renders'); }
+      catch (e) { console.warn('[photo] falling back to quick renders', e); toast('Photo renders need WebGL2 and a connection: saved standard renders instead', true); }
+    }
     const bg = this.scene.background.clone(); this.scene.background.set('#efebe3');
     this.tickHands();
     const isW = d.category === 'watch';
     d.renders = { front: this.snap('front', 1400), back: this.snap(isW ? 'three' : 'back', 1400), three: this.snap('three', 1400) };
-    this.scene.background.copy(bg); d.thumb = this.snap('three', 760);
+    this.scene.background.copy(bg); d.thumb = this.snap('three', 760); d.rendersQ = 'quick'; d.rendersSig = sig;
     touch(); if (!silent) toast('Renders saved to tech pack');
   },
   exportPNG() { const d = S.current; download(`${d.styleNo}_${this.lastView}.png`, this.snapPNG()); },
   snapPNG() { this.draw(); return this.renderer.domElement.toDataURL('image/png'); },
+  /* ---------- photo renders: path traced (three-gpu-pathtracer, MIT) ----------
+     A second WebGL renderer traces a copy of the piece, so the live view keeps running. The studio's look lives in shader
+     patches (zones, rib bands, painted stitch rows, washes, fades, knit relief) that a path tracer can't run, so every
+     patched surface is first drawn twice from the photo camera: once writing its final base colour, once its final
+     surface normal (relief, grooves and the model's baked folds included). Both images go back onto the surfaces as
+     screen-projected textures (uv = where the point lands in the frame, tangent = the frame's x axis on the surface), so the
+     traced photo carries every per-pixel detail of the live view, lit by real soft light, bounce and contact shadow.
+     Instanced parts are baked into plain meshes. No floor: a seamless backdrop, the ghost-mannequin product shot.
+     If WebGL2 or the CDN isn't there, the quick renders are used instead. */
+  ptLib() { return this._ptLib ||= import('https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/src/index.js').catch(e => { this._ptLib = null; throw e; }); },
+  ptShown(o) { if (o.isMesh && [].concat(o.material).every(m => m && m.colorWrite === false)) return false; for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }, // depth-only helpers (the wrist's depth pre-pass) are not real surfaces
+  // one raster pass of the patched surfaces from the photo camera: 'albedo' (sRGB base colour) or 'normal' (tangent space
+  // in the screen-aligned frame the traced copy uses). Empty texels are filled from their neighbours so the silhouette
+  // never samples the clear colour.
+  ptPass(kind, cam, S, patched) {
+    const r = this.renderer, sc = this.scene, hidden = [], mats = new Set();
+    this.root.traverse(o => { if (o.visible && (o.isMesh || o.isLine || o.isPoints || o.isSprite) && !patched.has(o)) { o.visible = false; hidden.push(o); } });
+    const gv = this.ground.visible, bg = sc.background; this.ground.visible = false; sc.background = null;
+    patched.forEach(o => [].concat(o.material).forEach(m => m && mats.add(m)));
+    const srgb = c => `{ vec3 c = clamp( ${c}, 0., 1. ); gl_FragColor = vec4( mix( c * 12.92, 1.055 * pow( c, vec3( 1. / 2.4 ) ) - .055, step( .0031308, c ) ), 1. ); }`;
+    const tail = kind === 'albedo' ? srgb('diffuseColor.rgb')
+      : kind === 'sheen' ? '#ifdef USE_SHEEN\n' + srgb('material.sheenColor') + '\n#else\ngl_FragColor = vec4( 0., 0., 0., 1. );\n#endif'
+      : '{ vec3 Ng = normalize( nonPerturbedNormal ); vec3 Tv = vec3( 1., 0., 0. ) - Ng * Ng.x; Tv = dot( Tv, Tv ) > 1e-8 ? normalize( Tv ) : vec3( 0., 1., 0. ); vec3 Bv = cross( Ng, Tv ); vec3 n = normalize( normal ); gl_FragColor = vec4( vec3( dot( n, Tv ), dot( n, Bv ), dot( n, Ng ) ) * .5 + .5, 1. ); }';
+    const saved = [...mats].map(m => [m, m.onBeforeCompile, m.customProgramCacheKey, m.blending, m.transparent]);
+    saved.forEach(([m, obc, key]) => { const k0 = key ? key.call(m) : '';
+      m.onBeforeCompile = (sh, rr) => { obc && obc.call(m, sh, rr); sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, tail + '\n}'); };
+      m.customProgramCacheKey = () => k0 + '|pt' + kind; m.blending = THREE.NoBlending; m.transparent = false; m.needsUpdate = true; });
+    const rt = new THREE.WebGLRenderTarget(S, S), pc = r.getClearColor(new THREE.Color()), pa = r.getClearAlpha();
+    try { r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); }
+    finally {
+      r.setRenderTarget(null); r.setClearColor(pc, pa);
+      saved.forEach(([m, obc, key, bl, tr]) => { m.onBeforeCompile = obc; m.customProgramCacheKey = key; m.blending = bl; m.transparent = tr; m.needsUpdate = true; });
+      hidden.forEach(o => o.visible = true); this.ground.visible = gv; sc.background = bg;
+    }
+    const px = new Uint8Array(S * S * 4); r.readRenderTargetPixels(rt, 0, 0, S, S, px); rt.dispose();
+    for (let it = 0; it < 4; it++) { const src = px.slice(); // grow every island 4 px into the empty texels round it
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; if (src[i + 3]) continue; let R = 0, G = 0, B = 0, n = 0;
+        if (x > 0 && src[i - 1]) { R += src[i - 4]; G += src[i - 3]; B += src[i - 2]; n++; } if (x < S - 1 && src[i + 7]) { R += src[i + 4]; G += src[i + 5]; B += src[i + 6]; n++; }
+        const u = i - S * 4, w = i + S * 4; if (y > 0 && src[u + 3]) { R += src[u]; G += src[u + 1]; B += src[u + 2]; n++; } if (y < S - 1 && src[w + 3]) { R += src[w]; G += src[w + 1]; B += src[w + 2]; n++; }
+        if (n) { px[i] = R / n; px[i + 1] = G / n; px[i + 2] = B / n; px[i + 3] = 255; } } }
+    const tex = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); tex.colorSpace = kind === 'normal' ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; return tex;
+  },
+  // the traced copy: world-space geometry, plain PBR materials, patched surfaces re-textured from the two passes
+  ptScene(cam, patched, alb, nrm, shn) {
+    const sc = new THREE.Scene(), conv = new Map(), M = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+    const R = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize(), white = new THREE.Color(1, 1, 1);
+    const plain = m => { if (!m) return null; if (conv.has(m)) return conv.get(m); let o = null;
+      if (m.isMeshStandardMaterial) o = m;
+      else if (m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshMatcapMaterial)
+        o = new THREE.MeshStandardMaterial({ color: m.color, map: m.map, alphaMap: m.alphaMap, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, roughness: .85, metalness: 0, vertexColors: m.vertexColors });
+      conv.set(m, o); return o; };
+    const retex = new Map(), rmat = m => { if (!m) return null; if (retex.has(m)) return retex.get(m); const base = plain(m); if (!base) { retex.set(m, null); return null; }
+      const o = base.clone(); Object.assign(o, { map: alb, normalMap: nrm, normalMapType: THREE.TangentSpaceNormalMap, bumpMap: null, displacementMap: null, vertexColors: false }); o.color = white.clone(); o.normalScale = new THREE.Vector2(1, 1);
+      if (shn && o.sheen > 0) { o.sheenColorMap = shn; o.sheenColor = white.clone(); } // the studio tints sheen per pixel (zones, fades): carried as a map
+      retex.set(m, o); return o; };
+    const blank = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0 });
+    this.root.updateMatrixWorld(true);
+    this.root.traverse(o => {
+      if (!o.isMesh || o.isSprite || !this.ptShown(o) || o.userData.noPT) return;
+      const re = patched.has(o), pick = re ? rmat : plain, mat = Array.isArray(o.material) ? o.material.map(m => pick(m) || blank) : pick(o.material);
+      if (!mat || (Array.isArray(mat) && mat.every(x => x === blank))) return;
+      let g;
+      if (o.isInstancedMesh) { // stitch rows, teeth, rivets: one plain mesh, instance colours kept as vertex colours
+        if (!o.count) return; const parts = [];
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); const gi = new THREE.BufferGeometry().copy(o.geometry).applyMatrix4(M);
+          if (o.instanceColor) { o.getColorAt(i, c); const k = gi.attributes.position.count, a = new Float32Array(k * 3); for (let j = 0; j < k; j++) { a[j * 3] = c.r; a[j * 3 + 1] = c.g; a[j * 3 + 2] = c.b; } gi.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+          ['uv1', 'uv2', 'tangent'].forEach(a => gi.deleteAttribute(a)); parts.push(gi); }
+        g = mergeGeometries(parts, false); parts.forEach(p => p.dispose()); if (!g) return;
+        if (o.instanceColor && !Array.isArray(mat)) { const vm = mat.clone(); vm.vertexColors = true; sc.add(new THREE.Mesh(g, vm)); return; }
+      } else {
+        g = new THREE.BufferGeometry().copy(o.geometry); // copy, not clone(): DecalGeometry's clone re-runs its projection
+        if (o.isSkinnedMesh) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); o.applyBoneTransform(i, v); P.setXYZ(i, v.x, v.y, v.z); } g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); }
+        g.applyMatrix4(o.matrixWorld); ['uv1', 'uv2'].forEach(a => g.deleteAttribute(a));
+        // prints and labels lie exactly on the cloth (the live view separates them with polygon offset): lift them 0.4 mm
+        if ([].concat(o.material).some(m => m?.polygonOffset) && g.attributes.normal) { const P = g.attributes.position, N = g.attributes.normal, e = d0 => d0 * (S.current?.category === 'watch' ? .02 : .0016); for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * e(1), P.getY(i) + N.getY(i) * e(1), P.getZ(i) + N.getZ(i) * e(1)); }
+        if (re) { // uv = where each point lands in the frame; tangent = the frame's x axis laid on the surface
+          if (!g.attributes.normal) g.computeVertexNormals();
+          const P = g.attributes.position, N = g.attributes.normal, k = P.count, uv = new Float32Array(k * 2), tg = new Float32Array(k * 4);
+          for (let i = 0; i < k; i++) { v.fromBufferAttribute(P, i).project(cam); uv[i * 2] = v.x * .5 + .5; uv[i * 2 + 1] = v.y * .5 + .5;
+            n.fromBufferAttribute(N, i).normalize(); const d = R.dot(n); let tx = R.x - n.x * d, ty = R.y - n.y * d, tz = R.z - n.z * d, l = Math.hypot(tx, ty, tz);
+            if (l < 1e-4) { tx = 0; ty = 1; tz = 0; l = 1; } tg[i * 4] = tx / l; tg[i * 4 + 1] = ty / l; tg[i * 4 + 2] = tz / l; tg[i * 4 + 3] = 1; }
+          g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('tangent', new THREE.BufferAttribute(tg, 4));
+        } else g.deleteAttribute('tangent');
+      }
+      sc.add(new THREE.Mesh(g, mat));
+    });
+    return sc;
+  },
+  // A traced photo of one view (or a { p, t } close-up). size = square pixels. onProg(0..1) reports; ctl.stop cancels.
+  async photo({ view = 'three', shot = null, size = 1400, samples = 160, bg = '#efebe3', onProg = null, ctl = {} } = {}) {
+    const PT = await this.ptLib(), d = S.current; if (!d) return null;
+    if (!this.ok) this.init(); if (!this.root.children.length) this.build();
+    // a model, watch head or arm still loading rebuilds the piece when it lands: wait for it, so the passes and the traced copy match
+    await Promise.allSettled([...Models.pending.values(), ...Object.values(this.headWait || {}), this.armWait].filter(Boolean)); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+    this.tickHands();
+    const cam0 = this.camera, prev = { p: cam0.position.clone(), t: this.controls.target.clone(), a: cam0.aspect, v: this.lastView };
+    cam0.aspect = 1; cam0.updateProjectionMatrix(); if (shot) { cam0.position.copy(shot.p); this.controls.target.copy(shot.t); this.controls.update(); } else if (view) this.view(view);
+    const cam = cam0.clone(), tgt = this.controls.target.clone(); cam.updateMatrixWorld(true);
+    cam0.aspect = prev.a; cam0.updateProjectionMatrix(); cam0.position.copy(prev.p); this.controls.target.copy(prev.t); this.controls.update(); this.lastView = prev.v; $$('#viewPresets button').forEach(b => b.classList.toggle('on', b.dataset.v === prev.v));
+    const patched = new Set(); this.root.updateMatrixWorld(true);
+    this.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && this.ptShown(o) && [].concat(o.material).some(m => m?.userData?.patches?.length)) patched.add(o); });
+    const alb = patched.size ? this.ptPass('albedo', cam, size, patched) : null, nrm = patched.size ? this.ptPass('normal', cam, size, patched) : null;
+    const shn = [...patched].some(o => [].concat(o.material).some(m => m?.sheen > 0)) ? this.ptPass('sheen', cam, size, patched) : null;
+    const sc = this.ptScene(cam, patched, alb, nrm, shn), isW = d.category === 'watch';
+    // light: a soft studio sky plus three softboxes placed round the camera like the live rig (key high left, fill right, rim behind)
+    const env = new PT.GradientEquirectTexture(); env.topColor.set(0xffffff); env.bottomColor.set(0x77716a); env.exponent = 1.6; env.update();
+    sc.environment = env; sc.environmentIntensity = isW ? .9 : .75; sc.background = new THREE.Color(bg);
+    const az = Math.atan2(cam.position.x - tgt.x, cam.position.z - tgt.z), Rr = this.fit || 2.5;
+    const box = (I, w, a, el, dd, col) => { const L = new THREE.RectAreaLight(col, I, w, w), ang = az + a; L.position.set(tgt.x + Math.sin(ang) * Math.cos(el) * dd, tgt.y + Math.sin(el) * dd, tgt.z + Math.cos(ang) * Math.cos(el) * dd); L.lookAt(tgt); sc.add(L); };
+    box(7.5, Rr * 1.5, -.75, .6, Rr * 2.2, 0xfff4e6); box(2.4, Rr * 1.7, 1, .15, Rr * 2.4, 0xe9efff); box(5, Rr, 2.6, .55, Rr * 2.2, 0xfff0da);
+    const cv = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, preserveDrawingBuffer: true });
+    r.setPixelRatio(1); r.setSize(size, size, false); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = isW ? .95 : 1.12;
+    const pt = new PT.WebGLPathTracer(r);
+    try {
+      Object.assign(pt, { renderDelay: 0, minSamples: 0, fadeDuration: 0, dynamicLowRes: false, rasterizeScene: false, renderToCanvas: true, bounces: 6, transmissiveBounces: 8, filterGlossyFactor: .5 });
+      pt.tiles.set(1, 1); pt.textureSize.set(size, size);
+      onProg?.(0); await new Promise(res => requestAnimationFrame(() => setTimeout(res, 30))); // paint the overlay before the scene build
+      pt.setScene(sc, cam);
+      let spin = 0;
+      while (pt.samples < samples && !ctl.stop) { pt.renderSample(); if (++spin % 3 === 0) { onProg?.(Math.min(1, pt.samples / samples)); await new Promise(res => requestAnimationFrame(res)); } }
+      if (ctl.stop) return null;
+      return cv.toDataURL('image/jpeg', .94);
+    } finally {
+      try { pt.dispose(); } catch (e) { /* 0.0.23 dispose can trip on an unset target */ }
+      r.dispose(); r.forceContextLoss(); env.dispose(); alb?.dispose(); nrm?.dispose(); shn?.dispose();
+      sc.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+    }
+  },
+  // progress overlay shared by every traced output
+  ptOverlay(title, sub) {
+    const ov = document.createElement('div'), ctl = { stop: false }; ov.className = 'recOv';
+    ov.innerHTML = `<div class="recBox"><b>${esc(title)}</b><span class="recPct">0%</span><i><em></em></i><p>${esc(sub)}</p><button class="btn sm">Cancel</button></div>`;
+    document.body.appendChild(ov); ov.querySelector('button').onclick = () => { ctl.stop = true; };
+    const pct = ov.querySelector('.recPct'), bar = ov.querySelector('em'), p = ov.querySelector('p');
+    return { ctl, set: (f, msg) => { const k = Math.round(f * 100); pct.textContent = k + '%'; bar.style.width = k + '%'; if (msg) p.textContent = msg; }, close: () => ov.remove() };
+  },
+  // Tech pack set, traced: front, back (3/4 on a watch), 3/4 and the close-up a supplier works from. A spec fingerprint is
+  // kept with them, so sending to a supplier re-traces only when the design changed since.
+  async photoRenders(d, silent) {
+    const isW = d.category === 'watch', det = this.detailShot();
+    const jobs = [['front', 'front'], ['back', isW ? 'three' : 'back'], ['three', 'three']]; if (det) jobs.push(['detail', null, det]);
+    const ov = this.ptOverlay('Photo renders for the tech pack', 'Warming up the renderer (the first run in a session can take a minute)'), out = {};
+    try {
+      for (let i = 0; i < jobs.length; i++) { const [k, v, shot] = jobs[i];
+        const u = await this.photo({ view: v, shot, size: 1400, samples: k === 'detail' ? 200 : 160, ctl: ov.ctl, onProg: f => ov.set((i + f) / jobs.length, `${d.styleNo} · ${shot ? shot.label : k === 'three' ? '3/4' : k === 'back' && isW ? '3/4' : k[0].toUpperCase() + k.slice(1)} · view ${i + 1} of ${jobs.length}`) });
+        if (!u) return null; out[k] = u; }
+      return out;
+    } finally { ov.close(); }
+  },
+  renderSig(d) { const o = {}; for (const [k, v] of Object.entries(d)) if (!/^(_|renders$|thumb$|rendersSig$|rendersQ$|updated|status$|history$|notes$|comments$|approvals$|sampleNotes$)/.test(k)) o[k] = v; let h = 0; const s = JSON.stringify(o); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); },
+  // the current view, traced at 2048 on the long side, as a PNG
+  async exportPhoto() {
+    const d = S.current; if (!d) return; const ov = this.ptOverlay('Photo render', 'Warming up the renderer');
+    try { const u = await this.photo({ view: null, size: 2048, samples: 256, bg: '#' + this.scene.background.getHexString(), ctl: ov.ctl, onProg: f => ov.set(f, `${d.styleNo} · ${this.lastView === 'three' ? '3/4' : this.lastView} · 2048²`) });
+      if (u) { download(`${d.styleNo}_photo_${this.lastView}.jpg`, u); toast('Photo render saved'); } }
+    catch (e) { console.error('[photo]', e); toast('Photo render failed: ' + (e.message || e), true); }
+    finally { ov.close(); }
+  },
+  // AR: the piece at true size in the room (model-viewer, Apache-2.0): WebXR on Android, Quick Look on iPhone/iPad
+  // (model-viewer converts the GLB to USDZ on the phone). On a desktop it's a 3D viewer with the GLB download.
+  async openAR() {
+    const d = S.current; if (!d) return; toast('Preparing the AR model…');
+    try { await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js'); }
+    catch (e) { console.warn('[ar]', e); return toast('Could not load the AR viewer. Check the connection and try again.', true); }
+    if (!this.ok) this.init(); if (!this.root.children.length) this.build();
+    const k = d.category === 'watch' ? .02 : .254, g = new THREE.Group(), c = this.root.clone(); g.add(c); g.scale.setScalar(k); // 1 unit = 20 mm (watch) or 10 in
+    let buf; try { buf = await new GLTFExporter().parseAsync(g, { binary: true }); } catch (e) { return toast('AR export failed: ' + (e.message || e), true); }
+    const url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' })), mb = (buf.byteLength / 1048576).toFixed(1);
+    modal(`<h2>View in AR · ${esc(d.styleNo)}</h2>
+      <model-viewer src="${url}" ar ar-modes="webxr quick-look" ar-scale="fixed" ar-placement="${d.category === 'watch' ? 'floor' : 'wall'}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" tone-mapping="neutral" environment-image="neutral" style="width:100%;height:min(62vh,560px);background:#efebe3;border-radius:6px">
+        <button slot="ar-button" class="btn primary" style="position:absolute;right:12px;bottom:12px">Place in your space</button></model-viewer>
+      <p class="hint" style="margin-top:10px">True size (${d.category === 'watch' ? 'the case at its real diameter' : 'the garment at its sample measurements'}). On a phone or tablet, tap Place in your space: Android uses AR in Chrome, iPhone and iPad open Quick Look. On a computer the AR button doesn't show; spin it here or download the model (${mb} MB).</p>
+      <div class="acts"><button class="btn" id="arGlb">Download GLB</button><button class="btn primary" data-x>Close</button></div>`, (m, close) => {
+      m.querySelector('.mbox').style.width = 'min(760px,94vw)';
+      m.querySelector('[data-x]').onclick = () => { close(); URL.revokeObjectURL(url); };
+      $('#arGlb').onclick = () => download(`${d.styleNo}_true-size.glb`, new Blob([buf], { type: 'model/gltf-binary' })); });
+  },
   // Turntable: one full turn, 6 s at 30 fps, 1080 × 1080 H.264 MP4 that loops cleanly (Instagram, WhatsApp, a supplier's phone).
   // Every frame is rendered on its own at 1.5× and scaled down, then encoded with WebCodecs, so the timing is exact however
   // slow the GPU. The camera orbits (zone colours are worked out in world space, so the model can't turn); the lights turn
@@ -4969,6 +5205,7 @@ const Panels = {
           ${g.sockStyle === 'noshow' ? '' : `<div class="grid2" style="margin-top:10px">${this.select('garment.stripes', 'Cuff stripes', String(g.stripes || 0), [['0', 'None'], ['1', '1 stripe'], ['2', '2 stripes'], ['3', '3 stripes'], ['4', '4 stripes']])}<div class="fld"><label>Stripe color</label><div class="row"><input type="color" data-bind="garment.stripeCol" value="${g.stripeCol || '#B98A4A'}"><span class="mono">${(g.stripeCol || '#B98A4A').toUpperCase()}</span></div></div></div>`}` : isBag(d.category) ? `${d.category === 'duffle' ? `<div class="fld" style="margin-top:10px"><label>Size</label><div class="seg" data-segbind="garment.bagSize">${[['mini', 'Mini 16"'], ['weekender', 'Weekender 22"'], ['large', 'Large 26"']].map(([k, v]) => `<button data-v="${k}" class="${k === (g.bagSize || 'weekender') ? 'on' : ''}">${v}</button>`).join('')}</div></div>` : ''}
           <div class="fld" style="margin-top:10px"><label>Hardware</label><div class="seg" data-segbind="garment.hardware">${[['gunmetal', 'Gunmetal'], ['steel', 'Steel'], ['gold', 'Brass'], ['black', 'Matte black']].map(([k, v]) => `<button data-v="${k}" class="${k === (g.hardware || 'gunmetal') ? 'on' : ''}">${v}</button>`).join('')}</div></div>
           <div class="fld" style="margin-top:10px"><label>${d.category === 'satchel' ? 'Webbing trim (strap, gussets, pocket)' : 'Trim leather (handles, straps, piping)'}</label><div class="row"><input type="color" data-bind="garment.trim" value="${g.trim && g.trim !== '#EEF1F9' ? g.trim : g.color}"><span class="mono">${(g.trim && g.trim !== '#EEF1F9' ? g.trim : g.color).toUpperCase()}</span></div></div>` : `<div class="fld" style="margin-top:10px"><label>Fit</label><div class="seg" data-segbind="garment.fit">${Object.entries(FITS).map(([k, v]) => `<button data-v="${k}" class="${k === g.fit ? 'on' : ''}">${v.label}</button>`).join('')}</div></div>`}
+        ${FitRef.ui(d)}
         ${isTop(d.category) && d.pom?.sizes?.length > 1 ? `<div class="grid2" style="margin-top:10px">${this.select('garment.viewSize', 'View size', g.viewSize || d.pom.base, d.pom.sizes.map(s => [s, s + (s === d.pom.base ? ' · base' : '')]))}<div class="fld"><label>True to size</label><p class="hint" style="margin:2px 0 0">3D matches the POM at this size: chest, body and sleeve.</p></div></div>` : ''}
         ${d.category === 'pants' ? `<div class="fld" style="margin-top:10px"><label>Style</label><div class="seg" data-segbind="garment.pantStyle">${[['jeans', 'Jeans'], ['sweat', 'Sweatpants']].map(([k, v]) => `<button data-v="${k}" class="${k === pantStyle(g) ? 'on' : ''}">${v}</button>`).join('')}</div></div>${pantStyle(g) === 'jeans' && !g.model ? `<div style="margin-top:10px">${this.select('garment.loops', 'Belt loops', loopStyle(g), Object.entries(LOOPS).map(([k, v]) => [k, (v.group === 'DPP' ? 'DPP · ' : '') + v.label]))}</div>` : ''}` : ''}
         <div style="margin-top:10px">${this.select('garment.fabric', 'Fabric', g.fabric, Object.entries(FABRICS).filter(([k, v]) => k === g.fabric || (v.for === 'any' && !isBag(d.category)) || (isAcc(d.category) && !isBag(d.category) && v.for === 'acc') || (d.category === 'jacket' && v.for === 'jacket' && !v.leather) || v.for === (isBag(d.category) ? 'bag' : isTop(d.category) || isAcc(d.category) ? 'top' : d.category === 'socks' ? 'socks' : d.category === 'boxers' ? 'boxers' : 'bottom')).map(([k, v]) => [k, v.label]))}</div>
@@ -5005,11 +5242,12 @@ const Panels = {
         ${this.tagSec(d)}`;
     }
     R.innerHTML = `<div class="sec notes" id="noteSec"></div><div class="sec"><h4><em>E</em>Output</h4>
-        <button class="btn primary block" id="sRenders">Save renders to tech pack</button>
+        <button class="btn primary block" id="sRenders">Photo renders to tech pack</button>
         <button class="btn block send-btn" id="sSend" style="margin-top:8px">Send to supplier →</button>
         <div class="grid2" style="margin-top:8px"><button class="btn" id="sPng">Export PNG</button><button class="btn" id="sGlb">Export GLB</button></div>
+        <div class="grid2" style="margin-top:8px"><button class="btn" id="sPhoto" title="This view, path traced at 2048 px">Photo render · JPG</button><button class="btn" id="sAR" title="True size, in your room (phone or tablet)">View in AR</button></div>
         <button class="btn" id="sTurn" style="width:100%;margin-top:8px">Turntable video · MP4</button>
-        <p class="hint" style="margin-top:10px">GLB opens in Blender, CLO, Keyshot and most factory 3D viewers. Renders feed the tech pack cover. Turntable: one full turn (watches swing round the dial), 6 s, 1080 × 1080, loops on Instagram and plays on any phone.</p></div>
+        <p class="hint" style="margin-top:10px">Photo renders are path traced (real soft light, bounce and contact shadow) with every zone, stitch and wash of the live view: front, back, 3/4 and a detail close-up, about a minute, and they feed the tech pack. GLB opens in Blender, CLO, Keyshot and most factory 3D viewers. AR shows the piece at true size on a phone. Turntable: one full turn (watches swing round the dial), 6 s, 1080 × 1080, loops on Instagram and plays on any phone.</p></div>
       <div class="sec"><h4><em>F</em>Image prompt</h4><button class="btn block" id="sPrompt">Build ChatGPT image prompt</button><p class="hint" style="margin-top:8px">Turns this spec into a photo-real draft prompt. Paste the result back into Capture to build the next blank.</p></div>
       <div class="sec"><h4><em>G</em>Colorways<span class="r"><button class="btn sm" id="cwAdd">+ Save current</button></span></h4>
         <div class="layers">${d.colorways.map(c => `<div class="layer" data-cw="${c.id}"><span style="width:16px;height:16px;border-radius:50%;background:${c.hex};border:1px solid rgba(255,255,255,.2)"></span><span class="nm">${esc(c.name)}</span><span class="mono" style="color:var(--muted)">${esc(c.hex)}</span></div>`).join('')}</div>
@@ -5018,6 +5256,7 @@ const Panels = {
       <div class="sec"><h4><em>I</em>Design notes</h4><textarea class="in" data-bind="notes" rows="5" placeholder="Intent, references, what the sample needs to prove">${esc(d.notes)}</textarea></div>`;
     if (d.refs.length) Promise.all(d.refs.map(id => Assets.get(id))).then(srcs => { const g = $('#refGrid'); if (g) g.innerHTML = srcs.filter(Boolean).map(s => `<img src="${s}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;border:1px solid var(--line)">`).join(''); });
     $('#sRenders').onclick = () => Studio.captureRenders();
+    $('#sPhoto').onclick = () => Studio.exportPhoto(); $('#sAR').onclick = () => Studio.openAR();
     $('#sSend').onclick = () => Send.open();
     Notes.renderPanel();
     $('#sPrompt').onclick = () => promptModal(d);
@@ -5142,6 +5381,7 @@ document.addEventListener('click', e => {
   const sw = e.target.closest('[data-sw]');
   if (sw && S.current) { if (sw.closest('.side')?.id?.startsWith('studio')) Hist.before(S.current); followBody(S.current, sw.dataset.sw, sw.dataset.hexv); setPath(S.current, sw.dataset.sw, sw.dataset.hexv); touch(); const side = sw.closest('.side'); if (side?.id.startsWith('studio')) { Studio.build(); Panels.studio(); } return; }
   if (e.target.closest('#slvArtUp') && S.current) { const d = S.current; pickImage(async u => { d.garment.sleeveArt = await Assets.put(u, 'sleeve'); touch(); Studio.build(); Panels.studio(); }); return; }
+  if (e.target.closest('[data-fitmatch]') && S.current) { const d = S.current; Hist.before(d); const n = FitRef.match(d), r = FitRef.get(d); touch(); Studio.build(); Panels.studio(); toast(`Matched ${n} measurements to ${r.brand} ${r.name} (${r.fit.toLowerCase()}). Undo reverts`); return; }
   const seg = e.target.closest('[data-segbind] button');
   if (seg && S.current) {
     const p = seg.parentElement.dataset.segbind; if (seg.closest('.side')?.id?.startsWith('studio')) Hist.before(S.current);
@@ -5830,7 +6070,7 @@ const TechPack = {
   render() {
     const d = S.current; if (!d) return;
     const changed = syncSpec(d); // spec-driven rows follow the 3D Studio before the pages are drawn
-    const isW = d.category === 'watch', pages = [this.cover(d), this.materials(d), this.measure(d), isW ? null : this.art(d), this.build(d), this.cost(d), Sup.techPage(d)].filter(Boolean);
+    const isW = d.category === 'watch', pages = [this.cover(d), this.materials(d), this.measure(d), isW ? null : this.art(d), this.build(d), this.samples(d), this.cost(d), Sup.techPage(d)].filter(Boolean);
     $('#tpScroll').innerHTML = pages.map((p, i) => `<div class="tp-page">${this.head(d, p.title, i + 1, pages.length)}${p.body}${this.foot(d)}</div>`).join('') + Sup.datalist();
     Mark.paint($('#tpScroll')); this.calc(); this.fitCells();
     if (changed) touch();
@@ -5844,7 +6084,7 @@ const TechPack = {
     const f0 = d.factory, fid = d.factoryId; d.factory = recipient || ''; d.factoryId = null;
     let root;
     try {
-      const pages = [this.cover(d), this.materials(d), this.measure(d), d.category === 'watch' ? null : this.art(d), this.build(d)].filter(Boolean);
+      const pages = [this.cover(d), this.materials(d), this.measure(d), d.category === 'watch' ? null : this.art(d), this.build(d), this.samples(d)].filter(Boolean);
       const box = $('#tpScroll'), prev = box.innerHTML;
       box.innerHTML = pages.map((p, i) => `<div class="tp-page">${this.head(d, p.title, i + 1, pages.length)}${p.body}${this.foot(d)}</div>`).join('');
       Mark.paint(box); this.calc();
@@ -5870,10 +6110,58 @@ const TechPack = {
   },
   foot(d) { return `<div class="tp-foot"><span>DPP — Don't Postpone Passion · Confidential</span><span>${esc(d.factory || 'Factory TBD')}</span><span>Status · ${esc(d.status)}</span></div>`; },
   inp(path, val, cls = '', type = 'text') { return `<input class="tp-in ${cls}" data-tp="${path}" type="${type}" value="${esc(val ?? '')}">`; },
-  fig(img, cap, right = '') { return `<div class="tp-fig"><div class="im">${img || `<div class="missing">Not captured<br>3D Studio → Save renders</div>`}</div><div class="cp"><span>${cap}</span><span>${right}</span></div></div>`; },
+  fig(img, cap, right = '') { return `<div class="tp-fig"><div class="im">${img || `<div class="missing">Not captured<br>3D Studio → Photo renders</div>`}</div><div class="cp"><span>${cap}</span><span>${right}</span></div></div>`; },
   table(key, cols, rows, opts = {}) {
     return `<table class="tp-tbl"><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}" style="${c.w ? 'width:' + c.w : ''}">${c.label}</th>`).join('')}<th class="x"></th></tr></thead>
       <tbody>${rows.map(r => `<tr>${cols.map(c => c.calc ? `<td class="calc ${c.cls?.(r) || ''}" data-calc="${key}:${r.id}:${c.key}"></td>` : `<td class="${c.num ? 'num' : ''}">${c.color ? `<span class="tp-sw" style="background:${esc(r[c.key])}"></span>` : ''}${c.list ? `${Sup.dot(r.supplierId)}<input class="tp-in" list="${c.list}" data-tbl="${key}" data-id="${r.id}" data-f="${c.key}" value="${esc(r[c.key] ?? '')}" style="width:calc(100% - 10px)">` : c.num || c.color ? `<input class="tp-in" data-tbl="${key}" data-id="${r.id}" data-f="${c.key}" ${c.num ? 'type="number" step="any"' : ''} value="${esc(r[c.key] ?? '')}" ${c.color ? 'style="width:72%"' : ''}>` : `<textarea class="tp-in" rows="1" data-tbl="${key}" data-id="${r.id}" data-f="${c.key}">${esc(r[c.key] ?? '')}</textarea>`}</td>`).join('')}<td class="x"><button data-del="${key}:${r.id}" title="Remove row">×</button></td></tr>`).join('')}</tbody>${opts.foot || ''}</table>`;
+  },
+  // Sample match sheet: every element the studio designed, what the factory makes, how the first sample is checked, and
+  // who approved it. An approval keeps a fingerprint of the spec it signed; if the element changes later the stamp turns
+  // into "changed since approval", so nothing reaches the factory on an old sign-off.
+  hash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h >>> 0); },
+  txt(h) { return String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); },
+  qc(name, spec) {
+    const n = name.toLowerCase(), s = spec.toLowerCase();
+    if (/^pom|measure/.test(n)) return '';
+    if (/fabric|body fabric|material/.test(n)) return 'Weight within ±5% of the stated gsm, composition as labelled, hand feel against the approved swatch. Send a 10 × 10 cm cutting with the sample.';
+    if (/^fit$/.test(n)) return 'Fit the sample on a size-' + (S.current?.pom?.base || 'M') + ' form or model; silhouette against the photo renders and the fit reference block (page 3).';
+    if (/wash|finish|distress|pattern/.test(n)) return 'Compare with the approved wash or pattern standard: placement, scale and intensity as the photo renders. Same effect on every panel.';
+    if (/colou?r|rib \/ trim|^sleeves$|thread|ink/.test(n) || /^#[0-9a-f]{6}/i.test(s)) return 'Lab dip or thread card matched to the hex / Pantone under D65 daylight, ΔE ≤ 1.0. No shade difference panel to panel.';
+    if (/print|logo|art|placement|patch|embroider/.test(n)) return 'Position from HPS / CF within ±1/4", size within ±1/8", inks matched to the lab dips. Strike-off approved before bulk.';
+    if (/zip|snap|button|closure|pull|hardware|rivet|eyelet|cuff link|cufflink|buckle|strap|crown|case|bezel|crystal|movement|dial|hands|marker/.test(n)) return 'Type, size and finish as specified; marks and engraving legible; operates 10 times without catching or loosening.';
+    if (/label|tag/.test(n)) return 'Position, size and copy as specified; legible; care and content wording correct for the destination market.';
+    if (/construction|stitch|seam|hem|binding/.test(n)) return 'Stitch type, SPI and thread colour as specified; seams flat, no skipped or open stitches; twin-needle rows parallel.';
+    if (/collar|hood|cuff|waistband|placket|stripe|hoop|pocket|loop|sleeve|band|yoke|neck/.test(n)) return 'Shape, height and colour as specified; rib recovers to its relaxed width; compare with the detail render.';
+    return 'Matches the specification and the photo renders. Any deviation is agreed in writing before bulk.';
+  },
+  elements(d) {
+    this.materials(d); const E = [], seen = new Set(), add = (key, name, spec, qc) => { while (seen.has(key)) key += "'"; seen.add(key); E.push({ key, name, spec, qc: qc ?? this.qc(name, this.txt(spec)) }); };
+    (this._spec || []).forEach(([k, v]) => add('spec:' + k, k, v));
+    const P = d.pom || { rows: [] }, unit = P.unit === 'in' ? '"' : ' mm', f = v => P.unit === 'in' ? frac(num(v)) : num(v).toFixed(1), key = ['A', 'B', 'C', 'D', 'G1', 'G2', 'Q', 'W1', 'H1', 'R1', 'T1', 'O1', 'I1'];
+    const pr = P.rows.filter(r => key.includes(r.code)); (pr.length ? pr : P.rows.slice(0, 6)).forEach(r => add('pom:' + r.code, `POM ${r.code} · ${r.desc}`, `${f(r.base)}${unit} at ${P.base} · grade ${f(r.grade)}${unit} a size`, `Measured flat, relaxed, after wash: within ±${f(r.tol)}${unit} at every size (full grading on page 3).`));
+    if (d.category !== 'watch') {
+      ['front', 'back'].forEach(side => { const bb = artBBox(d, side), Pl = d.place[side]; if (!bb || !d.artwork[side].length) return;
+        add('art:' + side, `Print · ${side}`, `${Pl.tech} · ${frac(bb.w)}" × ${frac(bb.h)}" · top ${frac(bb.top)}" below ${side === 'front' ? 'HPS' : 'CB neck seam'} · ${Math.abs(bb.cx) < .07 ? 'centred' : frac(Math.abs(bb.cx)) + '" off centre'} · inks ${artInks(d, side).map(h => h.toUpperCase()).join(', ') || 'from image'}`); });
+      (d.placements || []).forEach((p, i) => add('pl:' + i + ':' + (p.kind || ''), `Placement ${i + 1} · ${Places.label(p)}`, `${p.patch ? 'Patch' : p.tech || ''} · ${frac(num(p.w))}" wide · ${p.zone || ''}${p.hpsIn != null ? ' · ' + frac(p.hpsIn) + '" from HPS' : ''}${p.cfIn != null ? ' · ' + (Math.abs(p.cfIn) < .2 ? 'on CF' : frac(Math.abs(p.cfIn)) + '" off CF') : ''}`));
+    }
+    (d.construction || []).filter(r => r.area || r.method).forEach(r => add('con:' + (r.area || r.id), `Construction · ${r.area}`, `${r.method}${r.spi ? ' · ' + r.spi + ' SPI' : ''}${r.notes ? ' · ' + r.notes : ''}`));
+    return E;
+  },
+  appr(d, e) { const a = d.approvals?.[e.key]; if (!a) return { st: 'open' }; return a.sig === this.hash(this.txt(e.spec)) ? { st: 'ok', a } : { st: 'changed', a }; },
+  samples(d) {
+    const E = this.elements(d), r = d.renders || {}, ph = d.rendersQ === 'photo', ok = E.filter(e => this.appr(d, e).st === 'ok').length, isW = d.category === 'watch';
+    const cell = e => { const s = this.appr(d, e);
+      return s.st === 'ok' ? `<span class="tp-ok">Approved · ${esc(s.a.by)} · ${esc(s.a.at)}</span><button class="tp-add" data-unappr="${esc(e.key)}" title="Withdraw this approval">Undo</button>`
+        : s.st === 'changed' ? `<span class="tp-chg">Changed since ${esc(s.a.by)} approved it on ${esc(s.a.at)}</span><button class="tp-add" data-appr="${esc(e.key)}">Re-approve</button>`
+        : `<span class="tp-open">Awaiting approval</span><button class="tp-add" data-appr="${esc(e.key)}">Approve</button>`; };
+    return {
+      title: 'Sample match sheet', body: `<div class="tp-figs" style="grid-template-columns:repeat(4,1fr)">${this.fig(r.front && `<img src="${r.front}">`, ph ? 'Photo · Front' : '3D · Front')}${this.fig(r.back && `<img src="${r.back}">`, ph ? (isW ? 'Photo · 3/4' : 'Photo · Back') : (isW ? '3D · 3/4' : '3D · Back'))}${this.fig(r.three && `<img src="${r.three}">`, ph ? 'Photo · 3/4' : '3D · 3/4')}${this.fig(r.detail && `<img src="${r.detail}">`, ph ? 'Photo · Detail' : 'Detail', r.detail ? '' : 'photo renders')}</div>
+      <p class="tp-small" style="margin:8px 0 14px">${ph ? 'Path-traced photo renders of the approved 3D: colour, zones, stitching, washes and print placement exactly as designed. ' : ''}The sample is made to match these images and every element below. Nothing is substituted, re-coloured or re-placed without written approval from DPP. <b>${ok} of ${E.length}</b> elements approved.</p>
+      <table class="tp-tbl tp-match"><thead><tr><th style="width:4%">#</th><th style="width:19%">Element</th><th style="width:31%">Specification</th><th style="width:28%">Check on the sample</th><th style="width:18%">DPP approval</th></tr></thead>
+      <tbody>${E.map((e, i) => `<tr class="${this.appr(d, e).st}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.spec}</td><td>${esc(e.qc)}</td><td>${cell(e)}</td></tr>`).join('')}</tbody></table>
+      <div class="tp-grid" style="grid-template-columns:1fr 1fr;margin-top:16px"><div><h3>Sample protocol</h3><p class="tp-small">Proto, then fit, then pre-production (PP) sample. With each sample send: flat front and back photos in daylight, the measurement sheet at every graded size, the fabric cutting and lab dips. Mark any element you could not meet in red on this page and send it back before cutting.</p></div>
+      <div><h3>Sample comments</h3><div class="tp-note" contenteditable data-tpnote="sampleNotes" style="min-height:90px">${esc(d.sampleNotes || '')}</div></div></div>`
+    };
   },
   cover(d) {
     const isW = d.category === 'watch';
@@ -5912,6 +6200,7 @@ const TechPack = {
           ...(T.hoops ? [['Rugby hoops', `${frac(T.hoopW)}" · ${T.hoops === 'all' ? 'body + sleeves' : 'body'} · ${sw(T.hoopCol)}`]] : [])]; })(topSpec(d)) : []),
         ...(isTop(d.category) ? [['Sleeves', `<span class="tp-sw" style="background:${sleeveHex(g)}"></span>${sleeveHex(g).toUpperCase()}${sleeveHex(g).toLowerCase() === g.color.toLowerCase() ? ' · self' : ' · contrast'}`], ['Sleeve logo', !g.sleeveLogo || g.sleeveLogo === 'none' ? 'None' : `${g.sleeveLogo === 'word' ? "DON'T POSTPONE PASSION wordmark, shoulder to cuff" : `DPP mark ${frac(num(g.sleeveLogoSize) || 3)}" wide, ${frac(num(g.sleeveDrop ?? 2.5))}" below shoulder seam`} · ${g.sleeveSide === 'both' ? 'both sleeves' : g.sleeveSide === 'right' ? 'right sleeve' : 'left sleeve'} · ${g.sleeveTech || 'Screen print'}`]] : []),
         ...tagRows(d)];
+    this._spec = spec;
     return {
       title: 'Materials & BOM', body: `<div class="tp-grid" style="grid-template-columns:1fr 2.2fr">
         <div><h3>Specification <em>from 3D Studio</em></h3><div class="tp-kv">${spec.map(([k, v]) => `<label>${k}</label><div>${v}</div>`).join('')}</div>
@@ -5932,7 +6221,7 @@ const TechPack = {
         <button class="tp-add add" data-add="pom">+ POM</button></h3>
         ${this.table('pom', cols, P.rows)}
         <div class="tp-grid" style="grid-template-columns:1fr 1fr;margin-top:18px"><div><h3>Measuring notes</h3><div class="tp-note" contenteditable data-tpnote="measureNotes">${esc(d.measureNotes ?? (unit === 'in' ? 'Measure garment flat, relaxed, after wash. HPS = high point shoulder at neck seam. Chest & sweep are ½ measurements. Grades apply per size step from the base size; edit any grade to override.' : 'All dimensions in mm, measured with calipers on finished assembly. Strap length measured clasp closed, all links installed.'))}</div></div>
-        <div><h3>Fit reference</h3><div style="height:190px;display:grid;place-items:center;border:1px solid #ddd7ca;background:#fff">${flatSVG(d, 'front', { art: false }).replace('<svg', '<svg style="height:180px"')}</div></div></div>`
+        <div><h3>Fit reference</h3><div style="height:190px;display:grid;place-items:center;border:1px solid #ddd7ca;background:#fff">${flatSVG(d, 'front', { art: false }).replace('<svg', '<svg style="height:180px"')}</div></div></div>${FitRef.tech(d)}`
     };
   },
   art(d) {
@@ -6014,6 +6303,7 @@ document.addEventListener('input', e => {
   if (t.dataset.tpnote) d[t.dataset.tpnote] = t.innerText;
   touch(); TechPack.calc();
 });
+document.addEventListener('change', e => { const t = e.target; if (t.matches?.('[data-fitref]') && S.current) { const d = S.current; Hist.before(d); d.pom.ref = t.value || null; touch(); Panels.studio(); } });
 document.addEventListener('change', e => { const t = e.target; if (t.closest('#tpScroll') && t.dataset.tp === 'status') { S.current.status = t.value; touch(); renderCtx(); } });
 document.addEventListener('click', e => {
   if (!e.target.closest('#tpScroll') || !S.current) return; const d = S.current;
@@ -6022,6 +6312,10 @@ document.addEventListener('click', e => {
     const blank = { bom: { component: '', material: '', spec: '', supplier: '', qty: 1, uom: 'pc', cost: 0 }, colorways: { name: '', hex: '#000000', pantone: '', notes: '' }, construction: { area: '', method: '', spi: '', notes: '' }, revisions: { date: today(), author: Settings.get().designer, note: '' }, pom: { code: '', desc: '', tol: .25, base: 0, grade: 0 } }[add];
     (add === 'pom' ? d.pom.rows : d[add]).push(row(blank)); touch(); TechPack.render();
   }
+  const ap = e.target.closest('[data-appr],[data-unappr]');
+  if (ap) { const k = ap.dataset.appr ?? ap.dataset.unappr, el = TechPack.elements(d).find(x => x.key === k); d.approvals ||= {};
+    if (ap.dataset.unappr != null) delete d.approvals[k]; else if (el) d.approvals[k] = { by: Settings.get().designer || 'DPP', at: today(), sig: TechPack.hash(TechPack.txt(el.spec)) };
+    touch(); TechPack.render(); return; }
   const del = e.target.closest('[data-del]')?.dataset.del;
   if (del) { const [k, id] = del.split(':'); if (k === 'pom') d.pom.rows = d.pom.rows.filter(r => r.id !== id); else d[k] = d[k].filter(r => r.id !== id); touch(); TechPack.render(); }
 });
@@ -7358,7 +7652,7 @@ DPP — Don't Postpone Passion`;
         files.push({ key: x.key, kind: 'render', label: x.label, name: `${st}_${x.key}.jpg`, mime: 'image/jpeg', data: Studio.snap(det ? null : x.key, RENDER_PX, det) });
       }
       Studio.scene.background.copy(bg);
-      if (sel.has('techpack')) { step('Updating tech pack renders…'); Studio.captureRenders(true); step('Writing the supplier tech pack…'); await new Promise(r => setTimeout(r, 30));
+      if (sel.has('techpack')) { step('Updating tech pack renders…'); await Studio.captureRenders(true); step('Writing the supplier tech pack…'); await new Promise(r => setTimeout(r, 30));
         const html = this.tpDoc(TechPack.snapshot(this.sup?.name || '')); files.push({ key: 'techpack', kind: 'tp', label: 'Tech pack', name: `${st}_tech-pack.html`, mime: 'text/html', data: html }); }
       for (const side of ['front', 'back']) if (sel.has('art_' + side)) { step(`Exporting ${side} artwork…`); await Assets.ready((d.artwork[side] || []).filter(l => l.asset).map(l => l.asset)); files.push({ key: 'art_' + side, kind: 'art', label: `Artwork · ${side}`, name: `${st}_${side}_art.png`, mime: 'image/png', data: Art.composite(d, side, 4096).toDataURL('image/png') }); }
       if (sel.has('glb')) { step('Exporting 3D model…'); const buf = await new Promise((res, rej) => new GLTFExporter().parse(Studio.root, res, rej, { binary: true })); const u = await fileToDataURL(new Blob([buf], { type: 'model/gltf-binary' })); files.push({ key: 'glb', kind: 'glb', label: '3D model', name: `${st}.glb`, mime: 'model/gltf-binary', data: u }); }

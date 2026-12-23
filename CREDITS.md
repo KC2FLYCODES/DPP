@@ -43,6 +43,11 @@ Further changes, December 2026, made in Blender:
 ## Libraries and fonts
 - [three.js](https://threejs.org) (MIT), loaded from jsDelivr.
 - [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) by Garrett Johnson (MIT), loaded from jsDelivr to speed up raycasts.
+- [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) by Garrett Johnson (MIT), version 0.0.23, loaded from jsDelivr only when a photo render is made.
+- [model-viewer](https://github.com/google/model-viewer) by Google (Apache-2.0), version 4.0.0, loaded from jsDelivr only when View in AR is opened.
+
+## Fit reference blocks
+The fit reference tables (`FIT_REFS` in `script.js`) are published garment measurements read from each brand's own product-page size table in December 2026: Represent (Owners Club T-Shirt, Owners Club Hoodie) and Cole Buxton (CB Initial T-Shirt, Italic Cole Buxton Hoodie). They are used as a proportion reference for DPP's own patterns only. No brand names, logos or designs are used on DPP product, and the brands are not affiliated with DPP.
 - Fonts: Archivo Black, Archivo, Inter, Anton, Instrument Serif, UnifrakturMaguntia and JetBrains Mono, via Google Fonts (SIL Open Font License).
 
 ## Brand

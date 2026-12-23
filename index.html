@@ -12,12 +12,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=UnifrakturMaguntia&family=Bebas+Neue&family=Oswald:wght@400;700&family=Rubik+Mono+One&family=Bungee&family=Syne:wght@700;800&family=Space+Grotesk:wght@500;700&family=Pirata+One&family=Playfair+Display:wght@700;900&family=Permanent+Marker&family=Rock+Salt&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261222j">
+<link rel="stylesheet" href="style.css?v=20261222k">
 <script>window.__errs = []; addEventListener("error", e => __errs.push(e.message)); addEventListener("unhandledrejection", e => __errs.push(String(e.reason && e.reason.stack || e.reason)));</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+  "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
   "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
 }}
 </script>
@@ -137,7 +138,7 @@
     <div class="tp-bar">
       <span class="cap">Manufacturer tech pack · Letter landscape</span>
       <span class="sp"></span>
-      <button class="btn sm" id="tpRenders">Refresh 3D renders</button>
+      <button class="btn sm" id="tpRenders" title="Path-traced front, back, 3/4 and detail">Photo renders</button>
       <button class="btn sm" id="tpCsv">BOM + spec CSV</button>
       <button class="btn sm" id="tpJson">Export JSON</button>
       <button class="btn sm primary" id="tpPrint">Print / Save PDF</button>
@@ -167,6 +168,6 @@
 <input type="file" id="fileImg" accept="image/*" hidden>
 <input type="file" id="fileJson" accept="application/json,.json" hidden>
 
-<script type="module" src="script.js?v=20261222j"></script>
+<script type="module" src="script.js?v=20261222k"></script>
 </body>
 </html>
