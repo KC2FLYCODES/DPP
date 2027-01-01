@@ -3,7 +3,7 @@
 
 The internal design room for Don't Postpone Passion. Use it to prototype tees, fleece and the Teranga wood watch in 3D, build print artwork, turn reference photos into blanks, and output manufacturer tech packs.
 
-**Preview:** GitHub Pages URL in the repo sidebar. With the team cloud on, everyone signs in with Google (or email). Without it, each device asks for its own PIN.
+**Preview:** GitHub Pages URL in the repo sidebar. With the team cloud on, everyone signs in with Google. Without it, each device asks for its own PIN.
 
 ## Pattern-cut garments, looks and the factory pack (Dec 26 2026)
 This section is current. Where an older section below disagrees with it, this one wins.
@@ -48,7 +48,7 @@ Switching Boxy / Regular / Oversized rewrites the POM: chest, body length, shoul
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) and click **Add project**. Name it `dpp-studio`; Analytics is optional. The free Spark plan is enough: no Cloud Storage is used, because files are stored in Firestore.
 2. **Build → Firestore Database → Create database**, production mode, region `us-east1`.
 3. **Firestore → Rules:** paste in the contents of `firestore.rules`, then **Publish**.
-4. **Build → Authentication → Get started.** Enable **Google**. Enable **Email/Password** too if anyone needs a non-Google login; create that person's account under **Users**.
+4. **Build → Authentication → Get started.** Enable **Google** only. Everyone on the list needs a Google account.
 5. **Authentication → Settings → Authorized domains:** add `kc2flycodes.github.io`.
 6. **Firestore → Data → Start collection** named `members`. Add one document per person. The **document ID** is their sign-in email, lowercase. Give each document a string field `name` (e.g. `Karim`, `Kendrick`). Only those emails get in.
 7. **Project settings → Your apps → Web (</>)**: register the app and copy the `firebaseConfig` object. Save it as `cloud-config.json` in the repo root, as JSON with quoted keys:

@@ -6374,7 +6374,7 @@ Object.assign(Blocks, {
      above the shoe or the cuff. Worked out from where a point hangs, not from its panel, so every seam stays closed. */
   legFolds(H, X, d, L) {
     if (H.block === 'boxers') return; /* a close knit lies smooth */
-    const own = H.worn ? /^(denim|canvas|waxcanvas|cord|cordwide|twill)$/.test(d.garment.fabric) ? .5 : .28 : 1; // broken in on the body: it has creases of its own, these only deepen where trousers always crease
+    const own = H.worn ? /^(denim|canvas|waxcanvas|cord|cordwide|twill)$/.test(d.garment.fabric) ? .8 : .48 : 1; // broken in on the body: it has creases of its own, these only deepen where trousers always crease
     const hand = FOLD_HAND[d.garment.fabric] || [1, 1], N = this.normals(H, X), A0 = .03 * hand[0] * own, W0 = 1.18 * hand[1], PI2 = Math.PI * 2, prof = x => Math.exp(-Math.pow(Math.abs(x) * (x > 0 ? .86 : 1.16), 1.45)) - .46 * Math.exp(-x * x / 4.6), ns = this._fn ||= tileNoise(23), wrap = a => a > Math.PI ? a - PI2 : a < -Math.PI ? a + PI2 : a, rnd = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + 3.7) * 43758.5453; return s - Math.floor(s) - .5; };
     const len = (L.yC - L.yO) * 10, cf = !!H.cuff, hem = cf ? 0 : .75, J = len > 18, sh = J ? 1 : .45; /* a short leg hangs, it has no knee to crease at */
     // round each leg: [inches up from the hem, bearing (0 front, + outside), spread, lean, depth, half width]
@@ -6397,13 +6397,13 @@ Object.assign(Blocks, {
     const dI = (v('I1') || R.I1) - R.I1, leg = R.I1 + (Math.abs(dI) > .01 ? dI : (v('A') || R.A) - R.A - ((v('R1') || R.R1) - R.R1)), ch = cf ? cf.h : 0, kL = clamp((leg - ch) / (R.I1 - ch), .3, 2);
     const line = N => x => { if (x >= N[0][0]) return N[0][1]; for (let i = 1; i < N.length; i++) if (x >= N[i][0]) return lerp(N[i - 1][1], N[i][1], (N[i - 1][0] - x) / (N[i - 1][0] - N[i][0])); return N.at(-1)[1]; }, soft = (f, h) => x => (f(x - h) + 2 * f(x) + f(x + h)) / 4;
     const kw = soft(line([[yS, rW], [yS - .55, rH], [yC - .1, rT], ...(R.K1 ? [[yC - 1.4, rK]] : []), [yO, end]]), .15), wAt = soft(line([[0, rW], [-5.5, rH], [vC - 1, rT], ...(R.K1 ? [[vC - 14, rK]] : []), [vH, end]]), 1.5);
-    const hipAt = y => H.elastic ? 0 : ease01((yS - y) / .5) * (1 - ease01((yS - y - .5) / 1.5)); // a woven pair is rounder at the hip than its drape: a little narrower, a little deeper, let out slowly down the thigh
-    const X = {}, o = [0, 0, 0], map = (x, y, z, s, k, seam) => { const t = clamp((yC - y) / (yC - yO), 0, 1), w = seam ? 0 : ease01((yC - y) / .5), cx = G.cx(s, y), cz = G.cz(s, y), hp = hipAt(y); o[0] = (y >= yC ? x * k : cx * lerp(k, k > 1 ? k : lerp(1, k, lerp(.9, .55, t)), w) + (x - cx) * k) * (1 - .055 * hp); o[1] = y >= yC ? (y - yC) * kB : cf && y < yO ? (yO - yC) * kL + y - yO : (y - yC) * kL; o[2] = cz + (z - cz) * k * (1 + .075 * hp); return o; };
+    const flat = H.block === 'boxers' ? () => 1 : soft(line([[yS, 1.08], [yS - .78, lerp(1.09, 1.03, clamp((v('H1') - 21.5) / 2, 0, 1))], [yC, 1.11], [yC - 1.4, 1.14], [yO, 1.17]]), .12), deep = a => Math.sqrt(Math.max(.3, 2 - a * a)), sL = (yC - yO) * 10 < 18, trueUp = H.block === 'boxers' ? () => 1 : soft(line(sL ? [[yS, 1], [yC + .4, 1.016], [yC - .1, 1.036], [yO, 1.048]] : [[yS, 1], [yC + .4, 1.018], [yC - .1, 1.045], [yC - 1.4, 1.052], [yO, 1.032]]), .05); /* the drapes measured 2 to 6% under their spec (girth.js): bring the cloth up to it */ // a body is an oval: wider than it is deep, same girth
+    const X = {}, o = [0, 0, 0], map = (x, y, z, s, k, seam) => { const t = clamp((yC - y) / (yC - yO), 0, 1), w = seam ? 0 : ease01((yC - y) / .5), cx = G.cx(s, y), cz = G.cz(s, y), gi = trueUp(y), A = flat(y) * gi, D = deep(flat(y)) * gi; o[0] = y >= yC ? x * k * A : cx * lerp(k, k > 1 ? k : lerp(1, k, lerp(.9, .55, t)), w) * A + (x - cx) * k * A; o[1] = y >= yC ? (y - yC) * kB : cf && y < yO ? (yO - yC) * kL + y - yO : (y - yC) * kL; o[2] = cz + (z - cz) * k * D; return o; };
     H.meshes.forEach(m => { const P = X[m.name] = new Float32Array(m.n * 3), s = m.side || 1, ank = m.zone === 'cuff', E = m.edges || {}; if (cf && m.kind === 'cloth' && !m.dH) { const e = Object.entries(E).find(([k]) => /^hem/.test(k)); m.dH = e ? Float32Array.from({ length: m.n }, (_, i) => PLine.near(e[1], m.uv[i * 2], m.uv[i * 2 + 1])[0]) : null; } if (m.kind === 'cloth' && !m.onR) { const L = Object.entries(E).filter(([k]) => /^rise/.test(k)).map(([, q]) => q); m.onR = Uint8Array.from({ length: m.n }, (_, i) => L.some(q => PLine.near(q, m.uv[i * 2], m.uv[i * 2 + 1])[0] < .02) ? 1 : 0); }
       for (let i = 0; i < m.n; i++) { const y = m.pos[i * 3 + 1], k = ank ? rO * (1 - .055 * Math.sin(Math.PI * clamp((yO - y) * 10 / (cf.h + .4), 0, 1)) + .015 * clamp((yO - y) * 10 / cf.h, 0, 1)) : m.dH ? lerp(rO, kw(y), ease01(m.dH[i] / 3.5)) : kw(y); map(m.pos[i * 3], y, m.pos[i * 3 + 2], s, k, m.onR?.[i]); P[i * 3] = o[0]; P[i * 3 + 1] = o[1]; P[i * 3 + 2] = o[2]; } });
     const W = H.by.waistband; this.stretch(W, X, r('WB1') / kB);
     if (H.elastic && H.block !== 'boxers') { const P = X.waistband, S = W.stride; let cz = 0; for (let c = 0; c < W.cols; c++) cz += P[(c * S + 6) * 3 + 2] / W.cols; const L = W.uv; for (let c = 0; c < W.cols; c++) { const a = c / (W.cols - 1) * Math.PI * 2, k = (Math.sin(a * 46) + .6 * Math.sin(a * 71 + 1.3) + .5 * Math.sin(a * 29 + 2.1)) / 2.1 * 1.5 * BLK_MM; for (let j = 0; j < S; j++) { const i = (c * S + j) * 3, h = Math.abs(L[(c * S + Math.min(j, W.rows - 1)) * 2 + 1] - L[(c * S + W.tk) * 2 + 1]), g = .3 + .7 * ease01(h / .5), x = P[i], z = P[i + 2] - cz, l = Math.hypot(x, z) || 1; P[i] += x / l * k * g; P[i + 2] += z / l * k * g; } } } // drawn up on its elastic: the ring closes on whole waves
-    { const y = q => q >= yC ? (q - yC) * kB : cf && q < yO ? (yO - yC) * kL + q - yO : (q - yC) * kL, inv = q => q >= 0 ? yC + q / kB : yC + q / kL; this.legFolds(H, X, d, { yC: 0, yS: y(yS), yO: y(yO), cx: (s, q) => { const o = inv(q), k = kw(o), t = clamp((yC - o) / (yC - yO), 0, 1), w = ease01((yC - o) / .5); return G.cx(s, o) * (o >= yC ? k : lerp(k, k > 1 ? k : lerp(1, k, lerp(.9, .55, t)), w)) * (1 - .055 * hipAt(o)); }, cz: (s, q) => G.cz(s, inv(q)) }); }
+    { const y = q => q >= yC ? (q - yC) * kB : cf && q < yO ? (yO - yC) * kL + q - yO : (q - yC) * kL, inv = q => q >= 0 ? yC + q / kB : yC + q / kL; this.legFolds(H, X, d, { yC: 0, yS: y(yS), yO: y(yO), cx: (s, q) => { const o = inv(q), k = kw(o), t = clamp((yC - o) / (yC - yO), 0, 1), w = ease01((yC - o) / .5); return G.cx(s, o) * (o >= yC ? k : lerp(k, k > 1 ? k : lerp(1, k, lerp(.9, .55, t)), w)) * flat(o) * trueUp(o); }, cz: (s, q) => G.cz(s, inv(q)) }); }
     const N = this.normals(H, X), side = (W.rows + 1) * 3 + 1, yTop = X.waistband[side]; let yBot = 9; H.meshes.forEach(m => { if (m.zone === 'cuff' || m.kind === 'hem') for (let i = 1; i < m.n * 3; i += 3) yBot = Math.min(yBot, X[m.name][i]); }); const hT = yTop - yBot, up = hT / 2 - yTop; Object.values(X).forEach(P => { for (let i = 1; i < P.length; i += 3) P[i] += up; });
     const vTrue = y => y > vC ? y * kB : vC * kB + (y - vC) * kL, vBase = y => y > vC * kB ? y / kB : vC + (y - vC * kB) / kL, U = {}; H.meshes.forEach(m => { const A = U[m.name] = new Float32Array(m.uv), t = m.kind === 'trim', k = m.zone === 'cuff' ? rO : rW; for (let i = 0; i < A.length; i += 2) { if (t) A[i] *= k; else { const y = A[i + 1]; A[i] *= wAt(y); A[i + 1] = vTrue(y); } } });
     const B = { H, X, N, U, up: hT / 2, hT, At: hT * 10, pans: {}, vTrue, vBase, wAt, wSl: () => 1, kSl: 1, rW, rO, vC, vH, wb: r('WB1') * R.WB1, pan(n) { return this.pans[n] ||= new BlkPan(H.by[n], X[n], N[n]); } }; H._fit = { k: memo, B }; return B;
@@ -6465,6 +6465,7 @@ Object.assign(Studio, {
   /* ---- bottoms --------------------------------------------------------------------------------------------------------- */
   buildLegs(d, H) {
     const g = d.garment, V = THREE.Vector3, B = this.blk = Blocks.fitLegs(H, d), by = H.by, L = B.L = legSpec(d), v = c => pomAt(d, c), hx = s => String(s || '').toLowerCase(); B.T = {};
+    { const k = 1 - ease01((lum(g.color) - .1) / .2), R = this.rig; R.key.intensity = 2.6 + 1.2 * k; R.side.intensity = .45 + 2.6 * k; R.rim.intensity = 1.5 + 1.5 * k; } // black cloth is lit harder from the side, as a photographer would, or its creases never show
     const box = B.box ||= (() => { const b = new THREE.Box3(), q = new V(); Object.values(B.X).forEach(P => { for (let i = 0; i < P.length; i += 3) b.expandByPoint(q.set(P[i], P[i + 1], P[i + 2])); }); return b; })();
     const fab = FABRICS[g.fabric] || FABRICS.denim, fin = g.finish || 'none', dis = g.distress || 'none', raw = B.raw = dis !== 'none', lm = lum(g.color), camo = g.pattern === 'camo' ? { map: TEX.camo(g.plaid1, g.plaid2, g.plaid3, g.camoKind), tile: CAMO_IN * (num(g.plaidScale) || 1) } : null, scale = num(g.plaidScale) || 1, yarn = yarnSpec(g);
     const fx = { tile: (fab.weave ? 7 : 5) * (fab.k || 1), finish: fin, distress: dis, worn: !!H.worn, seed: [...String(d.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) / 97, cat: 1, woven: !!fab.weave, cord: false, fade: fadeSpec(g), box: box.clone(), bleach: fin === 'bleach' && lm < .35 ? '#c47e56' : fin === 'acid' || fin === 'stone' ? '#ced0d4' : lm > .8 ? '#bdb8ac' : (c => c.b > c.r * 1.35)(new THREE.Color(g.color)) ? '#dfe6ec' : '#eeece6' };
@@ -6862,7 +6863,7 @@ const Capsules = {
   },
 };
 const Looks = {
-  V: '20261231a', keep: false, group: 'all',
+  V: '20270101a', keep: false, group: 'all',
   GROUPS: [['wash', 'Washed heavyweights'], ['surplus', 'Surplus'], ['tech', 'Shell & technical'], ['work', 'Workwear'], ['denim', 'Denim'], ['shirts', 'Shirts & flannel'], ['terrace', 'Terrace & track'], ['sport', 'Jersey & varsity'], ['knit', 'Knit & thermal'], ['night', 'After dark'], ['watch', 'Watches']],
   all() { return this._all ||= [...LOOKS, ...WATCH_PRESETS.map(([name, set]) => ({ name, set, cat: 'watch', group: 'watch', art: [], pair: '', slug: 'watch-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }))]; },
   find(n) { return this.all().find(l => l.name === n || l.slug === n); },
@@ -8971,7 +8972,7 @@ const Cloud = {
       $('#gateForm').style.display = 'none';
       const box = document.createElement('div'); box.className = 'g-auth';
       box.innerHTML = `<button class="btn primary block" id="gGoogle">Continue with Google</button>
-        <details class="g-alt"><summary>Use email instead</summary><form id="gEmail" onsubmit="return false" autocomplete="on"><input class="in" id="gEm" type="email" placeholder="Email" autocomplete="username"><input class="in" id="gPw" type="password" placeholder="Password" autocomplete="current-password"><button class="btn block" type="submit">Sign in with email</button></form></details>`;
+        `;
       $('#gateForm').after(box);
       const authMsg = e => ({ 'auth/popup-closed-by-user': 'Sign-in window closed.', 'auth/invalid-credential': 'Email or password is wrong.', 'auth/unauthorized-domain': 'This web address is not authorized in Firebase yet (Authentication → Settings → Authorized domains).', 'auth/operation-not-allowed': 'That sign-in method is off in Firebase (Authentication → Sign-in method).' }[e.code] || e.message);
       let done = false;
@@ -8987,7 +8988,6 @@ const Cloud = {
         } catch { err(`${email || 'This account'} isn't on the studio list. Ask Karim to add it.`); A.signOut(this.auth); }
       });
       $('#gGoogle').onclick = async () => { err(''); try { await A.signInWithPopup(this.auth, new A.GoogleAuthProvider()); } catch (e) { err(authMsg(e)); } };
-      $('#gEmail').onsubmit = async () => { err(''); try { await A.signInWithEmailAndPassword(this.auth, $('#gEm').value.trim(), $('#gPw').value); } catch (e) { err(authMsg(e)); } };
     });
   },
   signOut() { this.flush(); this.A.signOut(this.auth).then(() => location.reload()); },

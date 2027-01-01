@@ -4,14 +4,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function email() { return request.auth.token.email.lower(); }
+    // The person must have proved they own the address (Google always has; email/password needs the verification link).
+    function verified() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
     function member() {
-      return request.auth != null && request.auth.token.email != null
+      return verified()
         && exists(/databases/$(database)/documents/members/$(email()));
     }
 
     // Allowlist. Read your own entry (sign-in check) or all of them once you're in. Edit only in the console.
     match /members/{e} {
-      allow read: if request.auth != null && (e == email() || member());
+      allow read: if verified() && (e == email() || member());
       allow write: if false;
     }
 
