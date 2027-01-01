@@ -5336,7 +5336,7 @@ const SHADE = { value: 1 };
    World: 1 unit = 10 in. Pattern: u = inches from centre front or back (+ = wearer's left), v = inches from the high point
    shoulder (down is negative); on a sleeve u = 0 is the top of the arm and v runs from the cap down.
    ========================================================================= */
-const BLOCK_V = '20261229p'; // bump when a file in assets/blocks changes
+const BLOCK_V = '20261231a'; // bump when a file in assets/blocks changes
 // how deep and how wide each cloth folds, next to a mid-weight fleece
 const FOLD_HAND = { jersey: [.8, .92], heavy: [.9, 1], modal: [.8, .85], mesh: [.8, .9], pique: [.75, .95], waffle: [.8, 1], rugbyjersey: [.9, 1.05], fleece: [1, 1.12], polar: [.95, 1.25], velour: [1, 1.1], cableknit: [.85, 1.35], midknit: [.88, 1.12], merino: [.85, 1], flannel: [.95, .86], poplin: [1, .74], linen: [1.15, .74], twill: [1, .8], denim: [1.1, .9], canvas: [1.1, .94], cord: [.95, 1], cordwide: [.95, 1.1], ripstop: [1.05, .74], nylon: [1.15, .74], metalnylon: [1.25, .72], flight: [1.15, .84], satin: [1.15, .84], waxcanvas: [1.15, .86], ballistic: [.9, 1.05], melton: [.95, 1.25], sleeveleather: [1.15, .95], pebble: [1, 1.1], smooth: [1.1, 1], suede: [1, 1.05] };
 const BLK_MM = .003937, ease01 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -6373,9 +6373,10 @@ Object.assign(Blocks, {
   /* The creases bottoms carry: whiskers from the crotch to the hip, the drag under the seat, the fan behind the knee, the break
      above the shoe or the cuff. Worked out from where a point hangs, not from its panel, so every seam stays closed. */
   legFolds(H, X, d, L) {
-    const own = H.worn ? /^(denim|canvas|waxcanvas|cord|cordwide|twill)$/.test(d.garment.fabric) ? .62 : .4 : 1; // broken in on the body: it has creases of its own, these only deepen where trousers always crease
+    if (H.block === 'boxers') return; /* a close knit lies smooth */
+    const own = H.worn ? /^(denim|canvas|waxcanvas|cord|cordwide|twill)$/.test(d.garment.fabric) ? .5 : .28 : 1; // broken in on the body: it has creases of its own, these only deepen where trousers always crease
     const hand = FOLD_HAND[d.garment.fabric] || [1, 1], N = this.normals(H, X), A0 = .03 * hand[0] * own, W0 = 1.18 * hand[1], PI2 = Math.PI * 2, prof = x => Math.exp(-Math.pow(Math.abs(x) * (x > 0 ? .86 : 1.16), 1.45)) - .46 * Math.exp(-x * x / 4.6), ns = this._fn ||= tileNoise(23), wrap = a => a > Math.PI ? a - PI2 : a < -Math.PI ? a + PI2 : a, rnd = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + 3.7) * 43758.5453; return s - Math.floor(s) - .5; };
-    const len = (L.yC - L.yO) * 10, cf = !!H.cuff, hem = cf ? 0 : .75, J = len > 18;
+    const len = (L.yC - L.yO) * 10, cf = !!H.cuff, hem = cf ? 0 : .75, J = len > 18, sh = J ? 1 : .45; /* a short leg hangs, it has no knee to crease at */
     // round each leg: [inches up from the hem, bearing (0 front, + outside), spread, lean, depth, half width]
     const F = (J ? [[1.7, .5, 1.5, .14, .9, .55], [3.4, -1.1, 1.3, -.3, 1, .7], [5.6, 1.2, 1.1, .5, .8, .9], [8.6, -.5, 1, -.6, .5, 1.1], [len * .43, -2.75, 1, .6, .8, .85], [len * .5, 3.05, 1.1, .1, 1.2, .78], [len * .575, 2.7, .95, -.6, .9, .85], [len * .5, .3, .8, .7, .4, 1.3], [len * .66, .7, .85, -.9, .42, 1.25], [len * .75, -1.2, .8, 1.3, .45, 1.1], [len * .87, -1.1, .9, 1.1, .6, .95], [len * .8, 2.5, 1, 1, .5, 1.2], [len * .32, 2.2, .9, .8, .4, 1.25]]
       : [[len * .3, -1.2, 1.1, .5, .5, .9], [len * .55, 2.4, 1.1, .6, .55, .95], [len * .78, -1.4, 1.05, .7, .8, .85], [len * .42, .7, .9, -.5, .35, 1]]);
@@ -6386,13 +6387,13 @@ Object.assign(Blocks, {
       const x = P[j], y = P[j + 1], z = P[j + 2]; let k = 0; const up = (y - L.yO) * 10, dH = m.dH ? m.dH[i] : up, gt = ease01((dH - hem) / .9) * ease01((L.yC - .06 - y) / .14), cy = (y - L.yC) * 10;
       if (gt > .002) { const th = Math.atan2((x - L.cx(sg, y)) * sg, z - L.cz(sg, y)), s = up + .6 * ns(th / PI2 + .5, up / 40 + sd * .37, 5, 13); let q = 0; for (const [s0, an, sp, le, de, w] of Fs) { const dt = wrap(th - an), t = (s - s0 - le * dt) / w; if (t > 5 || t < -5) continue; q += de * Math.exp(-dt * dt / (sp * sp)) * prof(t); } k += q * gt; }
       if (cy > -7 && y < L.yS - .02) { const bk = n[j + 2] < 0 ? 1 : 0, fw = ease01((Math.abs(n[j + 2]) - .12) / .45) * ease01((L.yS - y) / .16), a = Math.abs(x) * 10; if (fw > .002) { let q = 0; for (const [x0, y0, x1, y1, de, w] of S[bk][sd]) { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), t = ((a - x0) * dx + (cy - y0) * dy) / (l * l); if (t < 0 || t > 1) continue; const e = ((a - x0) * dy - (cy - y0) * dx) / l + .3 * ns(t, .5 + x0 / 60 + bk * .3, 3, 3), v = e / (w * (.7 + .75 * t)); if (v > 5 || v < -5) continue; q += de * ease01(t / .16) * (1 - ease01((t - .28) / .72)) * prof(v); } k += q * fw; } }
-      if (!k) continue; k *= A0; P[j] += n[j] * k; P[j + 1] += n[j + 1] * k; P[j + 2] += n[j + 2] * k; } });
+      if (!k) continue; k *= A0 * sh; P[j] += n[j] * k; P[j + 1] += n[j + 1] * k; P[j + 2] += n[j + 2] * k; } });
   },
   /* Bottoms grow the same way tops do, by the lines a grader works from: waist, hip, thigh, knee and opening widths, rise and
      inseam. Above the crotch the body widens about centre front; below it each leg widens about its own middle. */
   fitLegs(H, d) {
     const R = H.block !== 'boxers' && H.pom.R1 === 12 ? { ...H.pom, R1: 13.5, R2: 16.5 } : H.pom, /* the knit shorts block was filed with a 12" rise and measures 13 1/2" */ v = c => pomAt(d, c), memo = Object.keys(R).map(v).join() + d.garment.fabric; if (H._fit?.k === memo) return H._fit.B;
-    const G = this.legGeo(H), { yC, yS, yO, vC, vH } = G, cf = H.cuff, r = c => R[c] && v(c) ? clamp(v(c) / R[c], .5, 2) : 1, rW = r('W1'), rH = r('H1'), rT = r('T1'), rO = cf ? clamp((v('O1') || cf.w) / cf.w, .5, 2) : r('O1'), rK = R.K1 ? r('K1') : lerp(rT, rO, .5), kB = r('R1'), end = cf ? rK : rO;
+    const G = this.legGeo(H), { yC, yS, yO, vC, vH } = G, cf = H.cuff, r = c => R[c] && v(c) ? clamp(v(c) / R[c], .5, 2) : 1, rW = r('W1'), rH = r('H1'), rT = r('T1'), rO = cf ? clamp((v('O1') || cf.w) / cf.w, .6, 1.35) : r('O1'), rK = R.K1 ? r('K1') : lerp(rT, rO, .5), kB = r('R1'), end = cf ? rK : rO;
     const dI = (v('I1') || R.I1) - R.I1, leg = R.I1 + (Math.abs(dI) > .01 ? dI : (v('A') || R.A) - R.A - ((v('R1') || R.R1) - R.R1)), ch = cf ? cf.h : 0, kL = clamp((leg - ch) / (R.I1 - ch), .3, 2);
     const line = N => x => { if (x >= N[0][0]) return N[0][1]; for (let i = 1; i < N.length; i++) if (x >= N[i][0]) return lerp(N[i - 1][1], N[i][1], (N[i - 1][0] - x) / (N[i - 1][0] - N[i][0])); return N.at(-1)[1]; }, soft = (f, h) => x => (f(x - h) + 2 * f(x) + f(x + h)) / 4;
     const kw = soft(line([[yS, rW], [yS - .55, rH], [yC - .1, rT], ...(R.K1 ? [[yC - 1.4, rK]] : []), [yO, end]]), .15), wAt = soft(line([[0, rW], [-5.5, rH], [vC - 1, rT], ...(R.K1 ? [[vC - 14, rK]] : []), [vH, end]]), 1.5);
@@ -6669,6 +6670,7 @@ function legRows(d) {
 function syncLegs(d) {
   if (!d?.pom?.rows || !isLeg(d) || !Array.isArray(d.bom)) return false;
   if (d.category === 'shorts' && legSpec(d).sweat) { const r = c => d.pom.rows.find(x => x.code === c), a = r('R1'), b = r('R2'); if (a && b && num(a.base) === 12 && num(b.base) === 15 && num(r('A')?.base) - num(r('I1')?.base) > 12.5) { a.base = 13.5; b.base = 16.5; a.grade = b.grade = .25; } } // designs saved with the old, uncuttable rise
+  if (legSpec(d).cuffed) { const o = d.pom.rows.find(x => x.code === 'O1'); if (o && num(o.base) > 7) { o.base = 4.75; o.desc = 'Cuff ½, relaxed'; } } // saved with a leg opening before the cuff had its own measurement
   const W = legRows(d), sig = () => JSON.stringify([d.pom.rows.filter(r => r.auto === 'bt'), d.bom.map(r => [r.id, r.component, r.material, r.spec, r.qty]), d.construction]), s0 = sig(), gen = r => [r.component || r.code, r.material || r.desc, r.spec ?? r.tol, r.qty ?? r.base, r.grade ?? ''].join('|');
   const mk = (w, o) => { if (o?.gen && o.gen !== gen(o)) return o; const n = { id: o?.id || uid('r'), auto: 'bt', ...w, ...(o && 'supplier' in w ? { supplier: o.supplier || '', supplierId: o.supplierId, cost: o.cost || 0 } : {}) }; n.gen = gen(n); return n; }, std = r => r.auto === 'bt' || (LEG_BOM.includes(r.component) && LEG_STD.includes(r.material)); // a row someone has edited no longer matches what was generated: hands off
   { const old = d.pom.rows.filter(r => r.auto === 'bt'), rest = d.pom.rows.filter(r => r.auto !== 'bt'), at = Math.max(0, ...rest.map((r, i) => /^WB/.test(r.code || '') ? i + 1 : 0)) || rest.length; d.pom.rows = [...rest.slice(0, at), ...W.pom.map(w => mk(w, old.find(o => o.key === w.key))), ...rest.slice(at)]; }
@@ -6860,7 +6862,7 @@ const Capsules = {
   },
 };
 const Looks = {
-  V: '20261229d', keep: false, group: 'all',
+  V: '20261231a', keep: false, group: 'all',
   GROUPS: [['wash', 'Washed heavyweights'], ['surplus', 'Surplus'], ['tech', 'Shell & technical'], ['work', 'Workwear'], ['denim', 'Denim'], ['shirts', 'Shirts & flannel'], ['terrace', 'Terrace & track'], ['sport', 'Jersey & varsity'], ['knit', 'Knit & thermal'], ['night', 'After dark'], ['watch', 'Watches']],
   all() { return this._all ||= [...LOOKS, ...WATCH_PRESETS.map(([name, set]) => ({ name, set, cat: 'watch', group: 'watch', art: [], pair: '', slug: 'watch-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }))]; },
   find(n) { return this.all().find(l => l.name === n || l.slug === n); },
